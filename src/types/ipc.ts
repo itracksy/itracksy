@@ -193,3 +193,12 @@ export interface PermissionErrorData {
 export interface ElectronPermissionAPI {
   onPermissionError: (callback: (data: PermissionErrorData) => void) => () => void;
 }
+
+/**
+ * Analytics capture bridge (main → renderer PostHog)
+ */
+export interface ElectronAnalyticsAPI {
+  onCapture: (
+    callback: (payload: { eventName: string; properties?: Record<string, unknown> }) => void
+  ) => () => void;
+}

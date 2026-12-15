@@ -45,9 +45,18 @@ jobs:
           Write-Host "✅ Windows executable built successfully (unsigned)"
           Write-Host "⚠️  Note: This executable is unsigned and may trigger security warnings"
 
+      - name: Upload Sentry source maps (skip if no token)
+        shell: bash
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: hunght
+          SENTRY_PROJECT: itracksy
+          SENTRY_URL: https://de.sentry.io
+        run: bash scripts/upload-sentry-sourcemaps.sh
+
       - name: Release
         uses: softprops/action-gh-release@v1
         with:
           files: out/make/**/*
           token: ${{ secrets.GITHUB_TOKEN }}
-          draft: true
+          draft: false

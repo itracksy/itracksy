@@ -74,6 +74,8 @@ export const EXTERNAL_DEPENDENCIES = [
   "uuid",
   // Unique ID generation for database records
   "nanoid",
+  // Crash reporting (main + renderer)
+  "@sentry/electron",
 ];
 
 // Base packager configuration

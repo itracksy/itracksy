@@ -94,8 +94,16 @@
         <h2>Optional analytics and diagnostics</h2>
         <ul>
           <li>
-            <strong>PostHog</strong> may receive product analytics events (for example feature
-            usage) when configured in the build. This helps improve the product.
+            <strong>PostHog</strong> may receive anonymous product usage events (for example app
+            opened, tracking started/paused, session completed with duration and category counts
+            only, report viewed, focus session started/completed, and settings toggles). Events
+            include app version, OS/platform, and distribution channel. They do not include window
+            titles, URLs, or other tracked activity content.
+          </li>
+          <li>
+            <strong>Sentry</strong> may receive crash and error reports in production builds (or in
+            development when explicitly enabled). Reports are scrubbed so window titles, URLs, and
+            similar activity data are not sent.
           </li>
           <li>
             <strong>Axiom</strong> may receive application error and diagnostic logs in production
@@ -104,8 +112,8 @@
         </ul>
         <p>
           Time-tracking content (window titles, URLs, project notes) is intended to stay on your
-          device. Analytics and logging are limited to operational/product signals configured in the
-          build—not a full export of your activity history.
+          device. Crash reports and usage analytics are limited to operational/product signals—not
+          a full export of your activity history.
         </p>
 
         <h2>What we do not do</h2>

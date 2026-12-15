@@ -31,6 +31,7 @@ import { initializeScheduledSessionMonitoring } from "./api/services/scheduledSe
 import { initializeSystemMonitor } from "./api/services/systemMonitor";
 import { refreshSessionShellControls } from "./main/session-shell-controls";
 import { createStartupPermissionChecker } from "./main/startup-permissions";
+import { initSentryMain } from "./helpers/sentry/init-main";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 // IMPORTANT: This MUST be at the very top before any other code runs,
@@ -38,6 +39,9 @@ import { createStartupPermissionChecker } from "./main/startup-permissions";
 if (require("electron-squirrel-startup")) {
   app.quit();
 }
+
+// Crash monitoring (no-op in unpackaged/dev unless SENTRY_ENABLE_DEV=1).
+initSentryMain();
 
 let mainWindow: BrowserWindow | null = null;
 let tray: Tray | null = null;
@@ -370,7 +374,7 @@ app.whenReady().then(async () => {
         "Content-Security-Policy": [
           "default-src 'self'; " +
             "script-src 'self' 'unsafe-inline' https://*.posthog.com; " +
-            "connect-src 'self' https://*.posthog.com; " +
+            "connect-src 'self' https://*.posthog.com https://*.ingest.de.sentry.io https://*.sentry.io; " +
             "img-src 'self' data: https://*.posthog.com; " +
             "style-src 'self' 'unsafe-inline'; " +
             "frame-src 'self';",
