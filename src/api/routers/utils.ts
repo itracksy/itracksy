@@ -11,6 +11,7 @@ import { buildAppLinks } from "../../config/app-links";
 import { shouldUseSelfUpdate } from "../../config/distribution";
 
 import { logger } from "../../helpers/logger";
+import { isNewerVersion } from "../../helpers/semver";
 import path from "path";
 import fs from "fs";
 import os from "os";
@@ -219,8 +220,8 @@ export const utilsRouter = t.router({
 
       logger.info(`Latest version available: ${latestVersion}`);
 
-      // Compare versions (simple string comparison, assuming semver format)
-      const hasUpdate = latestVersion > currentVersion;
+      // Numeric semver compare — string compare breaks for 1.0.9 vs 1.0.294
+      const hasUpdate = isNewerVersion(latestVersion, currentVersion);
 
       return {
         status: "success" as const,

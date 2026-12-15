@@ -12,6 +12,12 @@ export const AnalyticsEvents = {
   FOCUS_SESSION_STARTED: "focus_session_started",
   FOCUS_SESSION_COMPLETED: "focus_session_completed",
   SETTINGS_CHANGED: "settings_changed",
+  ONBOARDING_STARTED: "onboarding_started",
+  ONBOARDING_COMPLETED: "onboarding_completed",
+  FIRST_TRACKING_SESSION: "first_tracking_session",
+  WEEKLY_SUMMARY_SHOWN: "weekly_summary_shown",
+  UPDATE_AVAILABLE: "update_available",
+  UPDATE_INSTALLED: "update_installed",
 } as const;
 
 export type AnalyticsEventName = (typeof AnalyticsEvents)[keyof typeof AnalyticsEvents];

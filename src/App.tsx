@@ -17,6 +17,7 @@ import { useAuth } from "./hooks/useAuth";
 import { getConfig } from "./config/env";
 import { useAppearancePreferences } from "./hooks/useAppearancePreferences";
 import { VersionChecker } from "./components/version-checker/version-checker";
+import { OnboardingWizard } from "./components/onboarding/OnboardingWizard";
 
 import { getAppVersion } from "./helpers/version";
 import { initSentryRenderer } from "./helpers/sentry/init-renderer";
@@ -116,6 +117,7 @@ function AuthenticatedApp() {
   return (
     <>
       <VersionChecker autoCheck={true} cacheDuration={60 * 60 * 1000} />
+      <OnboardingWizard />
       <RouterProvider router={router} />
     </>
   );

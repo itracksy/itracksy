@@ -119,6 +119,16 @@ export const startTracking = async (): Promise<void> => {
   try {
     const { sendAnalyticsEvent } = await import("../../helpers/ipc/analytics/analytics-sender");
     sendAnalyticsEvent("tracking_started");
+
+    const { hasSentFirstTrackingSession, markFirstTrackingSessionSent } = await import(
+      "./onboarding"
+    );
+    if (!(await hasSentFirstTrackingSession())) {
+      sendAnalyticsEvent("first_tracking_session", {
+        platform: process.platform,
+      });
+      await markFirstTrackingSessionSent();
+    }
   } catch {
     // Analytics must never break tracking
   }

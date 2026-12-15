@@ -147,6 +147,23 @@ export function NotificationsTab({ preferences, updatePreferences }: Notificatio
               }
             />
           </div>
+
+          <div className="flex items-center justify-between">
+            <div className="space-y-0.5">
+              <Label>Weekly Summary</Label>
+              <p className="text-sm text-muted-foreground">
+                Once a week, show how many hours you focused (no titles or URLs)
+              </p>
+            </div>
+            <Switch
+              checked={preferences.notifications.weeklySummaryEnabled !== false}
+              onCheckedChange={(checked) =>
+                updatePreferences({
+                  notifications: { weeklySummaryEnabled: checked },
+                })
+              }
+            />
+          </div>
         </CardContent>
       </Card>
     </div>

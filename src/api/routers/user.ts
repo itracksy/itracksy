@@ -200,6 +200,7 @@ export const userRouter = t.router({
             focusReminders: z.boolean().optional(),
             breakReminders: z.boolean().optional(),
             goalAchievements: z.boolean().optional(),
+            weeklySummaryEnabled: z.boolean().optional(),
           })
           .optional(),
         focus: z
