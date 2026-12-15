@@ -1,14 +1,30 @@
-name: Microsoft Store build (MSIX)
+name: Store builds (MAS / MSIX)
 
 on:
   workflow_dispatch:
+    inputs:
+      target:
+        description: "Which store package to build"
+        required: true
+        default: "mas"
+        type: choice
+        options:
+          - mas
+          - msix
+          - both
+      skip_sign:
+        description: "Skip macOS codesign (MAS smoke only)"
+        required: false
+        default: true
+        type: boolean
 
 permissions:
   contents: read
 
 jobs:
-  msix:
-    runs-on: windows-latest
+  mas:
+    if: ${{ inputs.target == 'mas' || inputs.target == 'both' }}
+    runs-on: macos-latest
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -22,8 +38,125 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Import Apple certificates (optional)
+        if: ${{ inputs.skip_sign == false }}
+        env:
+          MAS_DISTRIBUTION_CERTIFICATE_BASE64: ${{ secrets.MAS_DISTRIBUTION_CERTIFICATE_BASE64 }}
+          BUILD_CERTIFICATE_BASE64: ${{ secrets.BUILD_CERTIFICATE_BASE64 }}
+          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
+          KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
+          MAS_INSTALLER_CERTIFICATE_BASE64: ${{ secrets.MAS_INSTALLER_CERTIFICATE_BASE64 }}
+        run: |
+          set -euo pipefail
+          CERT_B64="${MAS_DISTRIBUTION_CERTIFICATE_BASE64:-${BUILD_CERTIFICATE_BASE64:-}}"
+          if [ -z "$CERT_B64" ]; then
+            echo "No MAS/Distribution certificate secret set; continuing without import"
+            exit 0
+          fi
+          CERTIFICATE_PATH=$RUNNER_TEMP/build_certificate.p12
+          KEYCHAIN_PATH=$RUNNER_TEMP/app-signing.keychain-db
+          echo -n "$CERT_B64" | base64 --decode --output $CERTIFICATE_PATH
+          security create-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security set-keychain-settings -lut 21600 $KEYCHAIN_PATH
+          security unlock-keychain -p "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security import $CERTIFICATE_PATH -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          if [ -n "${MAS_INSTALLER_CERTIFICATE_BASE64:-}" ]; then
+            INSTALLER_PATH=$RUNNER_TEMP/installer_certificate.p12
+            echo -n "$MAS_INSTALLER_CERTIFICATE_BASE64" | base64 --decode --output $INSTALLER_PATH
+            security import $INSTALLER_PATH -P "$P12_PASSWORD" -A -t cert -f pkcs12 -k $KEYCHAIN_PATH
+          fi
+          security set-key-partition-list -S apple-tool:,apple: -k "$KEYCHAIN_PASSWORD" $KEYCHAIN_PATH
+          security list-keychain -d user -s $KEYCHAIN_PATH
+
+      - name: Write MAS provisioning profile (optional)
+        if: ${{ inputs.skip_sign == false }}
+        env:
+          MAS_PROVISIONING_PROFILE_BASE64: ${{ secrets.MAS_PROVISIONING_PROFILE_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -z "${MAS_PROVISIONING_PROFILE_BASE64:-}" ]; then
+            echo "MAS_PROVISIONING_PROFILE_BASE64 not set"
+            exit 0
+          fi
+          mkdir -p store
+          echo -n "$MAS_PROVISIONING_PROFILE_BASE64" | base64 --decode > store/embedded.provisionprofile
+          echo "MAS_PROVISIONING_PROFILE=$PWD/store/embedded.provisionprofile" >> "$GITHUB_ENV"
+
+      - name: Build Mac App Store package
+        env:
+          ITRACKSY_STORE_TARGET: mas
+          VITE_ITRACKSY_DISTRIBUTION: mas
+          NODE_ENV: production
+          MAS_SKIP_SIGN: ${{ inputs.skip_sign && '1' || '0' }}
+          APPLE_SIGNING_IDENTITY: ${{ secrets.APPLE_SIGNING_IDENTITY }}
+          APPLE_INSTALLER_IDENTITY: ${{ secrets.APPLE_INSTALLER_IDENTITY }}
+          APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+          MAS_BUNDLE_ID: ${{ secrets.MAS_BUNDLE_ID }}
+          VITE_AXIOM_TOKEN: ${{ secrets.VITE_AXIOM_TOKEN }}
+          VITE_AXIOM_ORG_ID: ${{ secrets.VITE_AXIOM_ORG_ID }}
+          VITE_AXIOM_DATASET: ${{ secrets.VITE_AXIOM_DATASET }}
+          VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
+          VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST }}
+        run: npm run make:mas
+
+      - name: Upload MAS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: mas-package
+          path: |
+            out/make/**/*.pkg
+            out/make/**/*.zip
+            out/**/*.app
+          if-no-files-found: warn
+
+  msix:
+    if: ${{ inputs.target == 'msix' || inputs.target == 'both' }}
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create throwaway packaging certificate
+        shell: pwsh
+        env:
+          WINDOWS_STORE_PUBLISHER: ${{ secrets.WINDOWS_STORE_PUBLISHER }}
+        run: |
+          if (-not $env:WINDOWS_STORE_PUBLISHER) {
+            throw "WINDOWS_STORE_PUBLISHER secret is required"
+          }
+          $passPlain = [guid]::NewGuid().ToString("N")
+          $pass = ConvertTo-SecureString -String $passPlain -Force -AsPlainText
+          $subject = $env:WINDOWS_STORE_PUBLISHER
+          $cert = New-SelfSignedCertificate `
+            -Type Custom `
+            -Subject $subject `
+            -KeyUsage DigitalSignature `
+            -FriendlyName "iTracksy Store Packaging (CI)" `
+            -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @(
+              "2.5.29.37={text}1.3.6.1.5.5.7.3.3",
+              "2.5.29.19={text}"
+            )
+          $pfx = Join-Path $env:RUNNER_TEMP "itracksy-store-dev.pfx"
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pass | Out-Null
+          "WINDOWS_STORE_DEV_CERT=$pfx" >> $env:GITHUB_ENV
+          "WINDOWS_STORE_DEV_CERT_PASSWORD=$passPlain" >> $env:GITHUB_ENV
+          Write-Host "Created packaging certificate for $subject"
+
       - name: Build MSIX / AppX package
         env:
+          GYP_MSVS_VERSION: "2022"
+          npm_config_msvs_version: "2022"
           ITRACKSY_STORE_TARGET: msix
           VITE_ITRACKSY_DISTRIBUTION: msix
           NODE_ENV: production
@@ -47,4 +180,4 @@ jobs:
             out/make/**/*.appx
             out/make/**/*.msix
             out/make/appx/**
-          if-no-files-found: warn
+          if-no-files-found: error
