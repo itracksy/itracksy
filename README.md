@@ -22,7 +22,7 @@ Get the latest build from **[GitHub Releases](https://github.com/itracksy/itrack
 - **Windows (direct):** SmartScreen may warn on the unsigned `.Setup.exe` — *More info* → *Run anyway*. The Store build (when live) will not need that step.
 - **Linux:** install the `.deb` / `.rpm`, or unpack the zip.
 
-Privacy & terms (for store listings): [Privacy](https://itracksy.github.io/itracksy/privacy.html) · [Terms](https://itracksy.github.io/itracksy/terms.html). Distribution details: [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
+Privacy & terms (for store listings): [Privacy](https://itracksy.github.io/itracksy/privacy.html) · [Terms](https://itracksy.github.io/itracksy/terms.html). Distribution details: [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md). Production builds may send crash reports (Sentry) and anonymous usage events (PostHog); window titles and URLs stay on device — see the privacy policy.
 
 ## What's New 🎉
 

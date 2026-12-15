@@ -72,6 +72,18 @@ export async function createTimeEntry(
     logger.error("[TimeEntry] Failed to refresh shell controls after create", { error });
   }
 
+  // Anonymous usage: focus session started (no titles/URLs)
+  if (!entry.endTime && entry.isFocusMode) {
+    try {
+      const { sendAnalyticsEvent } = await import("../../helpers/ipc/analytics/analytics-sender");
+      sendAnalyticsEvent("focus_session_started", {
+        target_duration_seconds: entry.targetDuration ?? null,
+      });
+    } catch (error) {
+      logger.error("[TimeEntry] Failed to emit focus_session_started", { error });
+    }
+  }
+
   return created[0];
 }
 
@@ -132,6 +144,14 @@ export async function updateTimeEntry(
       console.error("Failed to send clock update:", error);
       // Don't throw error here to avoid breaking the time entry update
     }
+
+    if (wasRunningEntry && updated[0]) {
+      try {
+        await emitSessionCompletedAnalytics(updated[0]);
+      } catch (error) {
+        logger.error("[TimeEntry] Failed to emit session completed analytics", { error });
+      }
+    }
   }
 
   try {
@@ -142,6 +162,66 @@ export async function updateTimeEntry(
   }
 
   return updated[0];
+}
+
+/**
+ * Emit session_completed (+ focus_session_completed) with duration and
+ * category/rating counts only — never titles or URLs.
+ */
+async function emitSessionCompletedAnalytics(entry: TimeEntry): Promise<void> {
+  const { sendAnalyticsEvent } = await import("../../helpers/ipc/analytics/analytics-sender");
+  const activityList = await getActivitiesForTimeEntry({ timeEntryId: entry.id });
+
+  const distinctCategoryIds = new Set<string>();
+  let categorizedCount = 0;
+  let uncategorizedCount = 0;
+  const ratingCounts: Record<string, number> = {
+    productive: 0,
+    neutral: 0,
+    distracting: 0,
+    unclassified: 0,
+  };
+
+  for (const activity of activityList) {
+    if (activity.categoryId) {
+      distinctCategoryIds.add(activity.categoryId);
+      categorizedCount += 1;
+    } else {
+      uncategorizedCount += 1;
+    }
+
+    if (activity.rating === 1) {
+      ratingCounts.productive += 1;
+    } else if (activity.rating === 0) {
+      ratingCounts.neutral += 1;
+    } else if (activity.rating === -1) {
+      ratingCounts.distracting += 1;
+    } else {
+      ratingCounts.unclassified += 1;
+    }
+  }
+
+  const props = {
+    duration_seconds: entry.duration ?? 0,
+    is_focus_mode: !!entry.isFocusMode,
+    activity_count: activityList.length,
+    category_counts: {
+      distinct: distinctCategoryIds.size,
+      categorized: categorizedCount,
+      uncategorized: uncategorizedCount,
+    },
+    rating_counts: ratingCounts,
+  };
+
+  sendAnalyticsEvent("session_completed", props);
+
+  if (entry.isFocusMode) {
+    sendAnalyticsEvent("focus_session_completed", {
+      duration_seconds: props.duration_seconds,
+      activity_count: props.activity_count,
+      rating_counts: ratingCounts,
+    });
+  }
 }
 
 export async function deleteTimeEntry(id: string): Promise<void> {

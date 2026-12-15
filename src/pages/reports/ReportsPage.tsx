@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Download, Plus, Clock, Target, Hash } from "lucide-react";
 import { format } from "date-fns";
 
@@ -16,6 +16,7 @@ import { trpcClient } from "@/utils/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { TimeRange } from "@/types/time";
 import { ManualFocusEntryDialog } from "@/components/tracking/ManualFocusEntryDialog";
+import { AnalyticsEvents, analytics } from "@/helpers/analytics";
 
 export default function ReportsPage() {
   const { toast } = useToast();
@@ -28,6 +29,15 @@ export default function ReportsPage() {
   });
   const [isExporting, setIsExporting] = useState(false);
   const [isManualEntryOpen, setIsManualEntryOpen] = useState(false);
+
+  useEffect(() => {
+    analytics.track(AnalyticsEvents.REPORT_VIEWED, {
+      report_type: "time_entries_export",
+      time_range: timeRange.value,
+    });
+    // Fire once on mount for the default report view
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleManualEntryClose = (open: boolean) => {
     setIsManualEntryOpen(open);

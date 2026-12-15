@@ -10,6 +10,25 @@ import { SidebarTab } from "./tabs/SidebarTab";
 import { NotificationsTab } from "./tabs/NotificationsTab";
 import { FocusTab } from "./tabs/FocusTab";
 import { SystemTab } from "./tabs/SystemTab";
+import { AnalyticsEvents, analytics } from "@/helpers/analytics";
+
+/** Flatten preference update keys for analytics (no values that may be sensitive). */
+function preferenceToggleKeys(updates: Record<string, unknown>, prefix = ""): string[] {
+  const keys: string[] = [];
+  for (const [key, value] of Object.entries(updates)) {
+    const path = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === "object" && !Array.isArray(value)) {
+      keys.push(...preferenceToggleKeys(value as Record<string, unknown>, path));
+    } else if (
+      typeof value === "boolean" ||
+      typeof value === "number" ||
+      typeof value === "string"
+    ) {
+      keys.push(path);
+    }
+  }
+  return keys;
+}
 
 export function CustomizationSection() {
   const queryClient = useQueryClient();
@@ -25,6 +44,12 @@ export function CustomizationSection() {
   const updatePreferences = async (updates: any) => {
     await trpcClient.user.updatePreferences.mutate(updates);
     queryClient.invalidateQueries({ queryKey: ["user.getPreferences"] });
+    const keys = preferenceToggleKeys(updates);
+    if (keys.length > 0) {
+      analytics.track(AnalyticsEvents.SETTINGS_CHANGED, {
+        setting_keys: keys,
+      });
+    }
   };
 
   const resetPreferences = async () => {

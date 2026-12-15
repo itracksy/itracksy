@@ -11,6 +11,7 @@ import type {
   ElectronNavigationAPI,
   ElectronSessionPauseAPI,
   ElectronPermissionAPI,
+  ElectronAnalyticsAPI,
 } from "./ipc";
 
 declare global {
@@ -50,6 +51,11 @@ declare global {
      * Permission API (exposed in main preload)
      */
     electronPermission?: ElectronPermissionAPI;
+
+    /**
+     * Analytics bridge (main → renderer)
+     */
+    electronAnalytics?: ElectronAnalyticsAPI;
   }
 }
 

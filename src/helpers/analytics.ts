@@ -1,16 +1,40 @@
 import posthog from "posthog-js";
-import { getConfig } from "../config/env";
+import { getDistributionChannel } from "../config/distribution";
+
+/** Product analytics event names (PostHog). */
+export const AnalyticsEvents = {
+  APP_OPENED: "app_opened",
+  TRACKING_STARTED: "tracking_started",
+  TRACKING_STOPPED: "tracking_stopped",
+  TRACKING_PAUSED: "tracking_paused",
+  SESSION_COMPLETED: "session_completed",
+  REPORT_VIEWED: "report_viewed",
+  FOCUS_SESSION_STARTED: "focus_session_started",
+  FOCUS_SESSION_COMPLETED: "focus_session_completed",
+  SETTINGS_CHANGED: "settings_changed",
+} as const;
+
+export type AnalyticsEventName = (typeof AnalyticsEvents)[keyof typeof AnalyticsEvents];
+
+function hasOptedOut(): boolean {
+  try {
+    return typeof posthog.has_opted_out_capturing === "function"
+      ? posthog.has_opted_out_capturing()
+      : false;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Safe analytics interface that gracefully handles any PostHog errors
+ * and respects PostHog opt-out.
  */
 export const analytics = {
-  /**
-   * Identify a user
-   * @param userId User identifier
-   * @param properties Additional properties
-   */
-  identify: (userId: string, properties?: Record<string, any>): void => {
+  identify: (userId: string, properties?: Record<string, unknown>): void => {
+    if (hasOptedOut()) {
+      return;
+    }
     try {
       posthog.identify(userId, properties);
     } catch (error) {
@@ -18,12 +42,10 @@ export const analytics = {
     }
   },
 
-  /**
-   * Track a specific event
-   * @param eventName Name of the event
-   * @param properties Additional properties
-   */
-  track: (eventName: string, properties?: Record<string, any>): void => {
+  track: (eventName: string, properties?: Record<string, unknown>): void => {
+    if (hasOptedOut()) {
+      return;
+    }
     try {
       posthog.capture(eventName, properties);
     } catch (error) {
@@ -31,12 +53,10 @@ export const analytics = {
     }
   },
 
-  /**
-   * Track a page view
-   * @param path Page path
-   * @param properties Additional properties
-   */
-  pageView: (path: string, properties?: Record<string, any>): void => {
+  pageView: (path: string, properties?: Record<string, unknown>): void => {
+    if (hasOptedOut()) {
+      return;
+    }
     try {
       posthog.capture("$pageview", {
         $current_url: path,
@@ -48,11 +68,10 @@ export const analytics = {
     }
   },
 
-  /**
-   * Update user properties
-   * @param properties Properties to update
-   */
-  updateUserProperties: (properties: Record<string, any>): void => {
+  updateUserProperties: (properties: Record<string, unknown>): void => {
+    if (hasOptedOut()) {
+      return;
+    }
     try {
       posthog.people.set(properties);
     } catch (error) {
@@ -60,11 +79,7 @@ export const analytics = {
     }
   },
 
-  /**
-   * Register global properties to be sent with all events
-   * @param properties Properties to register
-   */
-  registerGlobalProperties: (properties: Record<string, any>): void => {
+  registerGlobalProperties: (properties: Record<string, unknown>): void => {
     try {
       posthog.register(properties);
     } catch (error) {
@@ -74,13 +89,25 @@ export const analytics = {
 };
 
 /**
- * Initialize analytics with app version
- * @param appVersion The application version
+ * Register super properties that must ride on every event
+ * (app_version, os/platform, distribution).
  */
-function initializeAnalytics(appVersion: string): void {
+export function registerAnalyticsSuperProperties(appVersion: string): void {
+  const platform =
+    typeof navigator !== "undefined" && /Mac/i.test(navigator.platform)
+      ? "darwin"
+      : typeof navigator !== "undefined" && /Win/i.test(navigator.platform)
+        ? "win32"
+        : typeof navigator !== "undefined" && /Linux/i.test(navigator.platform)
+          ? "linux"
+          : process.platform || "unknown";
+
   analytics.registerGlobalProperties({
     app_platform: "electron",
     app_version: appVersion,
+    os: platform,
+    platform,
+    distribution: getDistributionChannel(),
     environment: process.env.NODE_ENV || "production",
   });
 }

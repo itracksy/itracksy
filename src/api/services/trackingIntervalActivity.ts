@@ -114,7 +114,14 @@ const updateTrayForActiveSystem = async (): Promise<void> => {
 
 export const startTracking = async (): Promise<void> => {
   // Clear any existing interval
-  stopTracking();
+  stopTracking({ emitStopped: false });
+
+  try {
+    const { sendAnalyticsEvent } = await import("../../helpers/ipc/analytics/analytics-sender");
+    sendAnalyticsEvent("tracking_started");
+  } catch {
+    // Analytics must never break tracking
+  }
 
   // Set up system state monitoring
   systemMonitorUnsubscribe = onSystemStateChange(async (isActive: boolean) => {
@@ -161,6 +168,12 @@ export const startTracking = async (): Promise<void> => {
     } else {
       logger.info("[Tracking] System became inactive - pausing tracking");
       isTrackingPaused = true;
+      try {
+        const { sendAnalyticsEvent } = await import("../../helpers/ipc/analytics/analytics-sender");
+        sendAnalyticsEvent("tracking_paused");
+      } catch {
+        // ignore
+      }
       // Pause the current session
       await pauseActiveSession();
       // Update tray to show paused status
@@ -428,7 +441,9 @@ export const startTracking = async (): Promise<void> => {
   }, TRACKING_INTERVAL);
 };
 
-const stopTracking = (): void => {
+const stopTracking = (options?: { emitStopped?: boolean }): void => {
+  const wasRunning = trackingIntervalId !== null || systemMonitorUnsubscribe !== null;
+
   if (trackingIntervalId) {
     clearInterval(trackingIntervalId);
     trackingIntervalId = null;
@@ -445,6 +460,16 @@ const stopTracking = (): void => {
 
   // Reset tracking state
   isTrackingPaused = false;
+
+  if (options?.emitStopped !== false && wasRunning) {
+    void import("../../helpers/ipc/analytics/analytics-sender")
+      .then(({ sendAnalyticsEvent }) => {
+        sendAnalyticsEvent("tracking_stopped");
+      })
+      .catch(() => {
+        // ignore
+      });
+  }
 };
 
 // No longer needed as we're using sendBlockingNotificationToWindow

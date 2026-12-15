@@ -16,6 +16,7 @@ export default defineConfig((env) => {
     base: "./",
     build: {
       outDir: `.vite/renderer/${name}`,
+      sourcemap: mode === "production" ? "hidden" : true,
     },
     define: getDistributionDefine(),
     plugins: [pluginExposeRenderer(name), react()],

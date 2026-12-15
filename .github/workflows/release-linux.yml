@@ -35,3 +35,11 @@ jobs:
           VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST }}
 
         run: npm run publish
+
+      - name: Upload Sentry source maps (skip if no token)
+        env:
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+          SENTRY_ORG: hunght
+          SENTRY_PROJECT: itracksy
+          SENTRY_URL: https://de.sentry.io
+        run: bash scripts/upload-sentry-sourcemaps.sh

@@ -19,6 +19,10 @@ import { useAppearancePreferences } from "./hooks/useAppearancePreferences";
 import { VersionChecker } from "./components/version-checker/version-checker";
 
 import { getAppVersion } from "./helpers/version";
+import { initSentryRenderer } from "./helpers/sentry/init-renderer";
+import { AnalyticsEvents, analytics, registerAnalyticsSuperProperties } from "./helpers/analytics";
+
+initSentryRenderer();
 
 if (typeof window !== "undefined") {
   window.__ITRACKSY_ROUTER__ = router;
@@ -50,25 +54,27 @@ posthog.init(getConfig("posthogKey"), {
   },
 });
 
-// Set initial global properties
-posthog.register({
-  app_platform: "electron",
-
-  environment: process.env.NODE_ENV || "production",
-});
-
-// Fetch the app version asynchronously and update PostHog
+// Fetch version, register super properties, then emit app_opened
 (async () => {
   try {
     const appVersion = await getAppVersion();
     console.log(`App Version: ${appVersion}`);
-
-    // Update the global property with the correct version
-    posthog.register({ app_version: appVersion });
+    registerAnalyticsSuperProperties(appVersion);
+    analytics.track(AnalyticsEvents.APP_OPENED);
   } catch (error) {
     console.error("Failed to get app version:", error);
+    // Still register what we can so events are not version-less
+    registerAnalyticsSuperProperties("unknown");
+    analytics.track(AnalyticsEvents.APP_OPENED);
   }
 })();
+
+// Bridge main-process analytics events into PostHog
+if (typeof window !== "undefined" && window.electronAnalytics?.onCapture) {
+  window.electronAnalytics.onCapture(({ eventName, properties }) => {
+    analytics.track(eventName, properties);
+  });
+}
 
 const queryClient = new QueryClient({});
 

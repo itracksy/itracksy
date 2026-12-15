@@ -33,6 +33,8 @@ export function getBuildConfig(env: ConfigEnv<"build">): UserConfig {
       outDir: ".vite/build",
       watch: command === "serve" ? {} : null,
       minify: command === "build",
+      // Hidden source maps for Sentry upload in release CI (stripped from shipping if unused).
+      sourcemap: command === "build" ? "hidden" : false,
       rollupOptions: {
         external,
         output: {
