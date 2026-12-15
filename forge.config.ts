@@ -182,6 +182,11 @@ const makers: ForgeConfig["makers"] = (() => {
             }
           : {}),
         makeappxParams: [],
+        // Passed through to electron-windows-store (not on MakerAppXConfig typings).
+        // Without this the manifest gets PublisherDisplayName "Reserved" and Partner Center rejects.
+        ...({
+          publisherDisplayName: identity.publisherDisplayName,
+        } as Record<string, string>),
       }),
     ];
   }
