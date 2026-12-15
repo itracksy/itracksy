@@ -65,7 +65,7 @@ async function testAutoUpdate() {
       process.exit(1);
     }
 
-    if (forgeConfigContent.includes("hunght/itracksy")) {
+    if (forgeConfigContent.includes("itracksy/itracksy") || forgeConfigContent.includes('owner: "itracksy"')) {
       console.log("✅ Repository owner/name is correctly configured");
     } else {
       console.log("❌ Repository owner/name is not correctly configured");

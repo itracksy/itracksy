@@ -29,7 +29,14 @@ iTracksy is a powerful desktop application for tracking your activities and mana
 
 ### Download
 
-Download the latest release for your platform from the [GitHub Releases page](https://github.com/hunght/itracksy/releases).
+Download the latest release for your platform from the [GitHub Releases page](https://github.com/itracksy/itracksy/releases).
+
+There is no separate marketing website. Privacy and terms for store listings live on GitHub Pages:
+
+- [Privacy Policy](https://itracksy.github.io/itracksy/privacy.html)
+- [Terms of Use](https://itracksy.github.io/itracksy/terms.html)
+
+Store packaging (Mac App Store / Microsoft Store) is documented in [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
 
 ### Windows Installation
 

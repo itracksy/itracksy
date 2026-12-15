@@ -5,9 +5,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Input } from "@/components/ui/input";
-import { ScrollTextIcon, Copy, Check, Database, FolderOpen } from "lucide-react";
+import { ScrollTextIcon, Copy, Check, Database, FolderOpen, ExternalLink } from "lucide-react";
 import { trpcClient } from "@/utils/trpc";
 import { VersionChecker, VersionInfo } from "@/components/version-checker";
+import { APP_URLS } from "@/config/app-urls";
+import { isStoreDistribution } from "@/config/distribution";
+import { getAppVersion } from "@/helpers/version";
 
 export function AboutSection() {
   const [version, setVersion] = useState<string>("");
@@ -15,21 +18,26 @@ export function AboutSection() {
   const [isLogDialogOpen, setIsLogDialogOpen] = useState(false);
   const [dbPath, setDbPath] = useState<string>("");
   const [copied, setCopied] = useState(false);
+  const storeBuild = isStoreDistribution();
 
   const handleVersionInfo = (info: VersionInfo) => {
     setVersion(info.currentVersion);
   };
 
   useEffect(() => {
-    const loadDbPath = async () => {
+    const loadMeta = async () => {
       try {
-        const result = await trpcClient.utils.getDatabasePath.query();
-        setDbPath(result.path);
+        const [appVersion, db] = await Promise.all([
+          getAppVersion(),
+          trpcClient.utils.getDatabasePath.query(),
+        ]);
+        setVersion(appVersion);
+        setDbPath(db.path);
       } catch (error) {
-        console.error("Failed to load database path:", error);
+        console.error("Failed to load about metadata:", error);
       }
     };
-    loadDbPath();
+    loadMeta();
   }, []);
 
   const handleCopyDbPath = async () => {
@@ -79,17 +87,47 @@ export function AboutSection() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <VersionChecker
-                autoCheck={false}
-                showCheckButton={true}
-                onVersionInfo={handleVersionInfo}
-              />
+              {!storeBuild && (
+                <VersionChecker
+                  autoCheck={false}
+                  showCheckButton={true}
+                  onVersionInfo={handleVersionInfo}
+                />
+              )}
 
               <Button variant="outline" onClick={handleOpenLogFile}>
                 <ScrollTextIcon className="mr-2 h-4 w-4" />
                 View Logs
               </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => trpcClient.utils.openExternalUrl.mutate({ url: APP_URLS.repo })}
+              >
+                <ExternalLink className="mr-2 h-4 w-4" />
+                GitHub
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => trpcClient.utils.openExternalUrl.mutate({ url: APP_URLS.privacy })}
+              >
+                Privacy
+              </Button>
+
+              <Button
+                variant="outline"
+                onClick={() => trpcClient.utils.openExternalUrl.mutate({ url: APP_URLS.terms })}
+              >
+                Terms
+              </Button>
             </div>
+
+            {storeBuild && (
+              <p className="text-xs text-muted-foreground">
+                This build is distributed via an app store. Updates are managed by the store.
+              </p>
+            )}
 
             {/* Database Path Section */}
             <div className="space-y-2 border-t pt-4">

@@ -373,7 +373,7 @@ app.whenReady().then(async () => {
             "connect-src 'self' https://*.posthog.com; " +
             "img-src 'self' data: https://*.posthog.com; " +
             "style-src 'self' 'unsafe-inline'; " +
-            "frame-src 'self' https://*.itracksy.com https://www.itracksy.com;",
+            "frame-src 'self';",
         ],
       },
     });

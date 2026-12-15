@@ -128,7 +128,7 @@ The macOS version remains properly signed and notarized - no security warnings.
 
 ### 🚀 Getting Started
 
-1. **Download** the latest release from [GitHub Releases](https://github.com/hunght/itracksy/releases)
+1. **Download** the latest release from [GitHub Releases](https://github.com/itracksy/itracksy/releases)
 2. **Set up automated sessions** in the new Scheduling page
 3. **Explore new settings** in the Settings page
 4. **Try the Music page** to find your perfect focus soundtrack
@@ -147,7 +147,7 @@ The macOS version remains properly signed and notarized - no security warnings.
 
 ---
 
-**Download Now**: [GitHub Releases](https://github.com/hunght/itracksy/releases)
+**Download Now**: [GitHub Releases](https://github.com/itracksy/itracksy/releases)
 
 **Feedback**: Open an issue on GitHub or reach out on Discord
 

@@ -36,7 +36,7 @@ for arg in "$@"; do
     esac
 done
 
-REPO="hunght/itracksy"
+REPO="itracksy/itracksy"
 KEEP_COUNT=10
 
 echo -e "${BLUE}🔐 Checking GitHub CLI authentication...${NC}"

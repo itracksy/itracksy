@@ -37,6 +37,9 @@ npm run db:studio        # Open Drizzle Studio
 npm run make             # Build distributable
 npm run mac-build        # Build for macOS
 npm run win-build        # Build for Windows
+npm run make:mas         # Mac App Store package (see docs/STORE_PUBLISHING.md)
+npm run make:msix        # Microsoft Store AppX/MSIX (Windows)
+MAS_SKIP_SIGN=1 npm run make:mas  # Unsigned MAS smoke (zip)
 
 # Release (requires commit and push first)
 npm run release:draft    # Create draft release via GitHub Actions

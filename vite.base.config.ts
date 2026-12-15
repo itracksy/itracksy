@@ -10,6 +10,16 @@ export const external = [
   ...Object.keys("dependencies" in pkg ? (pkg.dependencies as Record<string, unknown>) : {}),
 ];
 
+/** Bake store channel into bundled main/renderer (`src/config/distribution.ts`). */
+export function getDistributionDefine(): Record<string, string> {
+  const channel =
+    process.env.VITE_ITRACKSY_DISTRIBUTION || process.env.ITRACKSY_DISTRIBUTION || "direct";
+  return {
+    "process.env.VITE_ITRACKSY_DISTRIBUTION": JSON.stringify(channel),
+    "process.env.ITRACKSY_DISTRIBUTION": JSON.stringify(channel),
+  };
+}
+
 export function getBuildConfig(env: ConfigEnv<"build">): UserConfig {
   const { root, mode, command } = env;
 

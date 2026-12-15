@@ -299,6 +299,19 @@ export const startTracking = async (): Promise<void> => {
         }
       }
 
+      // MAS App Sandbox commonly blocks Accessibility / Screen Recording window APIs.
+      // See docs/STORE_PUBLISHING.md — this is a known store-approval risk.
+      const { isAutomaticWindowTrackingLikelyBlocked } = await import("../../config/distribution");
+      if (isAutomaticWindowTrackingLikelyBlocked()) {
+        if (!isAccessibilityError) {
+          logger.warn(
+            "[Tracking] Automatic window tracking is likely unavailable in Mac App Store builds under App Sandbox"
+          );
+          isAccessibilityError = true;
+        }
+        return;
+      }
+
       const getWindows = await import("get-windows");
 
       const result = await getWindows.activeWindow({
