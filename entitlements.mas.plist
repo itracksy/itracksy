@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Mac App Store (MAS) entitlements — App Sandbox required.
+
+  Tracking strategy (as complete as sandbox allows):
+  - Frontmost app via NSWorkspace (works in sandbox)
+  - Window titles via CGWindowList + Screen Recording TCC prompt
+  - Browser URLs via temporary-exception.apple-events (Safari/Chrome/Firefox/Edge)
+    with NSAppleEventsUsageDescription; Apple may reject these exceptions —
+    Hoang decided to submit anyway (2026-12-16).
+
+  Do NOT enable Developer ID–only entitlements here (disable-library-validation,
+  dyld-environment-variables, inherit on the main app, etc.).
+-->
+<plist version="1.0">
+  <dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+
+    <!-- Electron / Chromium needs JIT under sandbox -->
+    <key>com.apple.security.cs.allow-jit</key>
+    <true/>
+    <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
+    <true/>
+
+    <key>com.apple.security.network.client</key>
+    <true/>
+
+    <key>com.apple.security.files.user-selected.read-write</key>
+    <true/>
+    <key>com.apple.security.files.downloads.read-write</key>
+    <true/>
+
+    <!--
+      Temporary exception: send Apple Events to browsers for active-tab URL
+      (time tracking). Justify each in App Store Connect review notes.
+      Apple may reject unused or overly broad temporary exceptions.
+    -->
+    <key>com.apple.security.temporary-exception.apple-events</key>
+    <array>
+      <string>com.apple.Safari</string>
+      <string>com.google.Chrome</string>
+      <string>org.mozilla.firefox</string>
+      <string>com.microsoft.edgemac</string>
+    </array>
+
+    <!--
+      Helper / Launch Services lookup used by Electron and window introspection.
+      Review before submission; remove if unused after testing.
+    -->
+    <key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+    <array>
+      <string>com.apple.coreservices.launchservicesd</string>
+    </array>
+  </dict>
+</plist>

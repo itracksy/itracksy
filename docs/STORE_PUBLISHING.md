@@ -1,4 +1,4 @@
-# Distributing iTracksy (GitHub Releases + Microsoft Store)
+# Distributing iTracksy (GitHub Releases + Mac App Store + Microsoft Store)
 
 The former `itracksy.com` / `itracksy-web` site must **not** be restored. Privacy and terms are served from **GitHub Pages** in this repo (`docs/`).
 
@@ -6,26 +6,28 @@ The former `itracksy.com` / `itracksy-web` site must **not** be restored. Privac
 
 | Channel | Platform | How users get it | Updates | Tracking |
 | --- | --- | --- | --- | --- |
-| Direct | macOS | GitHub Releases (DMG/ZIP), **Developer ID** signed + notarized | Self-update via GitHub Releases | **Full** automatic window tracking |
+| Direct | macOS | GitHub Releases (DMG/ZIP), **Developer ID** signed + notarized | Self-update via GitHub Releases | **Full** automatic window / URL tracking |
+| Store | macOS | **Mac App Store** (sandboxed `.pkg`) | Store only (self-update disabled) | **As complete as App Sandbox allows** (see below); Apple may reject |
 | Direct | Windows | GitHub Releases (Squirrel `.Setup.exe`) | Self-update via GitHub Releases | Full |
 | Store | Windows | Microsoft Store (MSIX/AppX) | Store only (self-update disabled) | Full (desktop/full-trust) |
 
-There is **no Mac App Store** target.
+The Developer ID direct-download Mac build stays as it is. The MAS target is an **additional** channel (decision 2026-12-16: submit with full-as-sandbox-allows tracking even if Apple may reject).
 
 | Item | Value |
 | --- | --- |
 | Stack | Electron + Electron Forge (Vite) |
-| Bundle ID | `com.itracksy.app` |
+| Bundle ID | `com.itracksy.app` (fallback `com.itracksy.app.mas` via `MAS_BUNDLE_ID` if the App ID conflicts) |
 | Direct Mac build | `npm run mac-build` / tag release → `.github/workflows/release-macos.yml` |
+| Mac App Store build | `npm run make:mas` → `@electron-forge/maker-pkg` (`--platform=mas`) |
 | Microsoft Store build | `npm run make:msix` / `.github/workflows/store-builds.yml` |
 | Privacy URL | https://itracksy.github.io/itracksy/privacy.html |
 | Terms URL | https://itracksy.github.io/itracksy/terms.html |
 
-Self-update is disabled only when `VITE_ITRACKSY_DISTRIBUTION=msix` (or `process.windowsStore`).
+Self-update is disabled when `VITE_ITRACKSY_DISTRIBUTION` is `mas` or `msix` (or `process.mas` / `process.windowsStore`).
 
 ---
 
-## 0. Enable GitHub Pages (privacy / terms for store listing)
+## 0. Enable GitHub Pages (privacy / terms for store listings)
 
 1. Open [itracksy/itracksy Settings → Pages](https://github.com/itracksy/itracksy/settings/pages).
 2. Source: **Deploy from a branch**.
@@ -33,40 +35,30 @@ Self-update is disabled only when `VITE_ITRACKSY_DISTRIBUTION=msix` (or `process
 4. Confirm the privacy and terms URLs above load.
 5. Optional: clear the repo homepage if it still points at `itracksy.com`.
 
-Use the privacy URL in Partner Center (and anywhere else a privacy policy is required).
+Use the privacy URL in App Store Connect and Partner Center.
 
 ---
 
-## 1. macOS direct download — Developer ID + notarization (manual)
+## 1. macOS direct download — Developer ID + notarization
 
-Mac is **not** submitted to the App Store. Users download from GitHub Releases.
+Users can still download from GitHub Releases. This path is unchanged by the MAS work.
 
 ### Certificates & Apple account
 
 1. Apple Developer Program membership.
-2. In Xcode → Settings → Accounts → Manage Certificates, create **Developer ID Application** (for the `.app` / DMG outside the Mac App Store).
+2. In Xcode → Settings → Accounts → Manage Certificates, create **Developer ID Application**.
 3. Export the cert as `.p12` for CI (never commit it).
-4. Create an [app-specific password](https://appleid.apple.com) for notarization **or** use an App Store Connect API key (if you later switch tooling). This repo’s Forge config uses **notarytool** with Apple ID + app-specific password + Team ID.
+4. App-specific password (or ASC API key) for **notarytool**.
 
-### Local / Forge behavior (already wired)
+### Local / Forge behavior
 
-`forge.config.ts` on `darwin`:
+`forge.config.ts` on `darwin` when **not** building MAS:
 
 - Signs with `APPLE_SIGNING_IDENTITY` (default prefix `Developer ID Application`)
-- Hardened runtime + `entitlements.plist` (Apple Events / scripting targets for browsers, JIT flags for Electron)
-- Notarizes with notarytool when all of these are set: `APPLE_ID`, `APPLE_ID_PASSWORD`, `APPLE_TEAM_ID`
+- Hardened runtime + `entitlements.plist` (Apple Events / scripting targets for browsers)
+- Notarizes with notarytool when `APPLE_ID`, `APPLE_ID_PASSWORD`, `APPLE_TEAM_ID` are set
 
-```bash
-export NODE_ENV=production
-export APPLE_SIGNING_IDENTITY="Developer ID Application: Your Name (TEAMID)"
-export APPLE_ID="you@example.com"
-export APPLE_ID_PASSWORD="app-specific-password"   # not your Apple ID login password
-export APPLE_TEAM_ID="XXXXXXXXXX"
-npm run mac-build
-# or tag a release and let release-macos.yml publish
-```
-
-### CI secrets used by `.github/workflows/release-macos.yml`
+### CI secrets (`.github/workflows/release-macos.yml`)
 
 | Secret name | Purpose |
 | --- | --- |
@@ -74,35 +66,84 @@ npm run mac-build
 | `P12_PASSWORD` | Password for that `.p12` |
 | `KEYCHAIN_PASSWORD` | Temporary CI keychain password |
 | `APPLE_SIGNING_IDENTITY` | Full identity string, e.g. `Developer ID Application: … (TEAMID)` |
-| `APPLE_ID` | Apple ID email for notarytool |
-| `APPLE_ID_PASSWORD` | App-specific password for notarytool |
-| `APPLE_TEAM_ID` | 10-character Team ID |
-| `VITE_*` | Existing analytics/logging build env (Axiom / PostHog) |
+| `APPLE_ID` / `APPLE_ID_PASSWORD` / `APPLE_TEAM_ID` | notarytool |
+| `VITE_*` | Analytics/logging build env |
 
 Never commit certificates, profiles, or passwords.
 
-### Entitlements for full tracking
+---
 
-`entitlements.plist` (direct Mac) includes hardened-runtime-friendly flags and:
+## 2. Mac App Store — sandbox + tracking honesty
 
-- `com.apple.security.automation.apple-events`
-- Scripting targets for Safari / Chrome / Firefox / Edge
-- Screen-capture / audio-input related keys as present in-tree
+MAS **requires App Sandbox**. iTracksy still attempts automatic tracking under that constraint and documents limits honestly. Hoang’s decision (2026-12-16): submit with temporary-exception entitlements for browser URLs even though Apple may reject.
 
-Accessibility and Screen Recording still require the user to grant TCC permissions in System Settings (see `docs/MACOS_PERMISSIONS.md`). That is expected for a direct Developer ID app with full tracking.
+### What works under sandbox (expected)
+
+| Feature | Mechanism | Likely in MAS? |
+| --- | --- | --- |
+| Frontmost application name | `NSWorkspace` / Launch Services | **Yes** (sandbox-friendly) |
+| Window titles | `CGWindowListCopyWindowInfo` + **Screen Recording** TCC prompt | **Often**, after user grants Screen Recording in System Settings |
+| Browser active-tab URL | Apple Events to Safari / Chrome / Firefox / Edge via `temporary-exception.apple-events` | **Maybe** — entitlement + runtime prompt; Apple may reject the exception or OS may still block |
+| Accessibility-based window APIs (`get-windows` path) | Accessibility TCC | **Uncertain** under sandbox; may fail even after prompt |
+| Self-update / Developer ID–only entitlements | N/A | **Off** in MAS builds |
+
+Local-only time data (SQLite on device) does not require special network-upload entitlements beyond normal client networking for optional account features.
+
+### Accounts, certificates, App ID, profile (manual)
+
+1. **Apple Developer Program** membership for the team that owns the Mac app.
+2. Certificates, Identifiers & Profiles:
+   - **Apple Distribution** (historically “Mac App Distribution” / “3rd Party Mac Developer Application”) — signs the `.app`.
+   - **Mac Installer Distribution** — signs the `.pkg` from `maker-pkg`.
+   - App ID / bundle ID **`com.itracksy.app`** (Mac). If that ID is already taken by another product shape, use **`com.itracksy.app.mas`** and set `MAS_BUNDLE_ID` / Forge `appBundleId` accordingly.
+   - **Mac App Store** provisioning profile for that App ID → download to `store/embedded.provisionprofile` (gitignored) or set `MAS_PROVISIONING_PROFILE`.
+3. **App Store Connect**: create a **macOS** app record (name **iTracksy**, fallback **iTracksy - Time Tracker**), category Productivity, privacy policy URL = GitHub Pages privacy URL.
+4. Listing: Free; age rating; App Privacy = data not collected / stays on device as accurate for this product; screenshots; review notes explaining each temporary exception (browser URL time tracking).
+
+### Build
+
+```bash
+# Signed submission build (certs + profile required)
+export APPLE_SIGNING_IDENTITY="Apple Distribution: …"
+export APPLE_INSTALLER_IDENTITY="3rd Party Mac Developer Installer: …"  # or Mac Installer Distribution
+export MAS_PROVISIONING_PROFILE="/path/to/embedded.provisionprofile"
+export APPLE_TEAM_ID="XXXXXXXXXX"
+# optional if App ID conflict:
+# export MAS_BUNDLE_ID="com.itracksy.app.mas"
+npm run make:mas
+
+# Unsigned packaging smoke test — ZIP of the MAS .app (not for Transporter)
+MAS_SKIP_SIGN=1 npm run make:mas
+```
+
+Upload the signed `.pkg` with **Transporter** (or `xcrun altool` / ASC API as appropriate). MAS packages are **not** notarized with Developer ID notarytool.
+
+### Environment / secrets (names only)
+
+| Name | Purpose |
+| --- | --- |
+| `APPLE_SIGNING_IDENTITY` | Apple Distribution identity string (MAS) |
+| `APPLE_INSTALLER_IDENTITY` | Mac Installer Distribution identity |
+| `MAS_PROVISIONING_PROFILE` | Path to provisioning profile |
+| `MAS_BUNDLE_ID` | Optional override if `com.itracksy.app` conflicts |
+| `APPLE_TEAM_ID` | Team ID |
+| `MAS_DISTRIBUTION_CERTIFICATE_BASE64` / `MAS_INSTALLER_CERTIFICATE_BASE64` / `P12_PASSWORD` / `KEYCHAIN_PASSWORD` | CI import of MAS `.p12` material (prefer separate secrets from Developer ID) |
+
+Never commit `.p12`, profiles, or passwords.
+
+### Review notes (template)
+
+Explain that iTracksy is a personal time tracker; data stays on device; Screen Recording is used only to read window titles (not to record/upload frames); `temporary-exception.apple-events` targets Safari/Chrome/Firefox/Edge solely to read the active tab URL for time attribution.
 
 ---
 
-## 2. Microsoft Store — Partner Center (manual)
+## 3. Microsoft Store — Partner Center
 
 1. Enroll in [Microsoft Partner Center](https://partner.microsoft.com/dashboard).
 2. Reserve the app name (e.g. iTracksy).
-3. Open **Product identity** and copy:
-   - Identity **Name**
-   - **Publisher** (`CN=…`)
-   - **Publisher display name**
-4. Put values in CI secrets or a local env file based on `store/msix.identity.example.env` (do not commit real Publisher CN if you treat it as sensitive).
-5. Store listing: privacy policy URL = GitHub Pages privacy URL; screenshots and description as Partner Center requires.
+3. Open **Product identity** and copy Identity **Name**, **Publisher** (`CN=…`), **Publisher display name**.
+4. Put values in CI secrets or a local env file based on `store/msix.identity.example.env`.
+5. Store listing: privacy policy URL = GitHub Pages privacy URL.
 
 ### Build
 
@@ -113,9 +154,7 @@ export WINDOWS_STORE_PUBLISHER_DISPLAY_NAME="…"
 npm run make:msix
 ```
 
-Or run **Actions → Microsoft Store build (MSIX) → Run workflow**.
-
-Upload the AppX/MSIX via Partner Center.
+Or **Actions → Store builds → Run workflow**.
 
 ### Secrets (names only)
 
@@ -127,16 +166,26 @@ Upload the AppX/MSIX via Partner Center.
 | `WINDOWS_STORE_APPLICATION_ID` | Optional application id |
 | `WINDOWS_STORE_PACKAGE_DISPLAY_NAME` | Optional display name |
 
-Direct Windows downloads from GitHub Releases (Squirrel) remain available via the existing `release-windows.yml` / `win-build` path and keep self-update enabled.
+---
+
+## 4. CI
+
+Workflow: `.github/workflows/store-builds.yml` (`workflow_dispatch`).
+
+- **mas** job: `macos-latest`, `npm run make:mas` (expects MAS secrets when not skipping sign).
+- **msix** job: Windows runner, `npm run make:msix` with identity env from secrets.
+
+Artifacts are uploaded for download; they are not published to stores automatically.
 
 ---
 
-## 3. Related files
+## 5. Related files
 
-- `forge.config.ts`, `forge.store.ts` — Developer ID Mac + MSIX Windows
+- `forge.config.ts`, `forge.store.ts` — Developer ID Mac, MAS, MSIX
 - `entitlements.plist` — direct Mac hardened runtime / Apple Events
-- `src/config/app-urls.ts`, `src/config/distribution.ts` — URLs + MSIX-only store channel
+- `entitlements.mas.plist`, `entitlements.mas.inherit.plist` — App Sandbox + temporary exceptions
+- `src/config/distribution.ts` — `direct` | `mas` | `msix`; self-update off for store channels
 - `docs/privacy.html`, `docs/terms.html` — GitHub Pages
 - `.github/workflows/release-macos.yml` — signed + notarized Mac Releases
-- `.github/workflows/store-builds.yml` — MSIX manual dispatch
+- `.github/workflows/store-builds.yml` — MAS + MSIX manual dispatch
 - `store/msix.identity.example.env` — MSIX identity placeholders

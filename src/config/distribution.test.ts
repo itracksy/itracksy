@@ -1,4 +1,9 @@
-import { getDistributionChannel, isStoreDistribution, shouldUseSelfUpdate } from "./distribution";
+import {
+  getDistributionChannel,
+  isMasDistribution,
+  isStoreDistribution,
+  shouldUseSelfUpdate,
+} from "./distribution";
 
 describe("distribution helpers", () => {
   const originalEnv = process.env.ITRACKSY_DISTRIBUTION;
@@ -22,6 +27,7 @@ describe("distribution helpers", () => {
     delete process.env.VITE_ITRACKSY_DISTRIBUTION;
     expect(getDistributionChannel()).toBe("direct");
     expect(isStoreDistribution()).toBe(false);
+    expect(isMasDistribution()).toBe(false);
     expect(shouldUseSelfUpdate()).toBe(true);
   });
 
@@ -29,6 +35,15 @@ describe("distribution helpers", () => {
     process.env.ITRACKSY_DISTRIBUTION = "msix";
     expect(getDistributionChannel()).toBe("msix");
     expect(isStoreDistribution()).toBe(true);
+    expect(isMasDistribution()).toBe(false);
+    expect(shouldUseSelfUpdate()).toBe(false);
+  });
+
+  test("detects mas via env and disables self-update", () => {
+    process.env.ITRACKSY_DISTRIBUTION = "mas";
+    expect(getDistributionChannel()).toBe("mas");
+    expect(isStoreDistribution()).toBe(true);
+    expect(isMasDistribution()).toBe(true);
     expect(shouldUseSelfUpdate()).toBe(false);
   });
 });

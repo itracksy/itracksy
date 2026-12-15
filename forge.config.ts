@@ -16,19 +16,26 @@ import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
+import { MakerPKG } from "@electron-forge/maker-pkg";
 import { MakerAppX } from "@electron-forge/maker-appx";
 import { PublisherGithub } from "@electron-forge/publisher-github";
-import { getMsixIdentityFromEnv, resolveStoreTarget } from "./forge.store";
+import {
+  getMsixIdentityFromEnv,
+  resolveMasProvisioningProfile,
+  resolveStoreTarget,
+  shouldSkipCodesign,
+} from "./forge.store";
 
 // Track native module dependencies that need to be packaged
 let nativeModuleDependenciesToPackage: string[] = [];
 
 const storeTarget = resolveStoreTarget();
-if (storeTarget === "msix") {
-  // Bake Microsoft Store channel into Vite-bundled code (disables self-update).
-  process.env.VITE_ITRACKSY_DISTRIBUTION = "msix";
-  process.env.ITRACKSY_DISTRIBUTION = "msix";
-  console.log("[forge] Store target: msix");
+const skipCodesign = shouldSkipCodesign();
+if (storeTarget !== "none") {
+  // Bake distribution into Vite-bundled code (renderer + main). Disables self-update for store builds.
+  process.env.VITE_ITRACKSY_DISTRIBUTION = storeTarget;
+  process.env.ITRACKSY_DISTRIBUTION = storeTarget;
+  console.log(`[forge] Store target: ${storeTarget}`);
 }
 
 /**
@@ -84,9 +91,9 @@ const packagerConfig: ForgePackagerOptions = {
   name: "itracksy",
   // Path to the application icon
   icon: process.platform === "win32" ? "./resources/icon.ico" : "./resources/icon",
-  // The bundle ID for the application
-  appBundleId: "com.itracksy.app",
-  // Launch Services category (direct Mac download / Developer ID)
+  // The bundle ID for the application (MAS uses the same id unless App ID conflicts)
+  appBundleId: process.env.MAS_BUNDLE_ID?.trim() || "com.itracksy.app",
+  // Launch Services / Mac App Store category
   appCategoryType: "public.app-category.productivity",
   // Define custom protocols for the application
   protocols: [
@@ -99,69 +106,141 @@ const packagerConfig: ForgePackagerOptions = {
   extraResource: ["./resources"],
 };
 
-// Configure macOS Developer ID signing + notarization (direct GitHub Releases)
-if (process.platform === "darwin") {
-  const entitlementsPath = path.join(__dirname, "entitlements.plist");
+// Configure macOS settings: MAS sandbox path, or Developer ID + notarization for direct downloads
+if (process.platform === "darwin" || storeTarget === "mas") {
+  const isMas = storeTarget === "mas";
+  const entitlementsPath = path.join(
+    __dirname,
+    isMas ? "entitlements.mas.plist" : "entitlements.plist"
+  );
+  const entitlementsInheritPath = path.join(
+    __dirname,
+    isMas ? "entitlements.mas.inherit.plist" : "entitlements.plist"
+  );
   const appleSigningIdentity =
     process.env.APPLE_SIGNING_IDENTITY && process.env.APPLE_SIGNING_IDENTITY.trim().length > 0
       ? process.env.APPLE_SIGNING_IDENTITY
-      : "Developer ID Application";
+      : isMas
+        ? "Apple Distribution"
+        : "Developer ID Application";
 
-  // Info.plist keys for Apple Events / browser URL tracking (full tracking on Mac)
+  // Usage strings for runtime TCC prompts (Screen Recording, Apple Events, Accessibility).
+  // MAS keeps these so tracking can prompt; sandbox + review may still limit APIs.
   packagerConfig.extendInfo = {
     NSAppleEventsUsageDescription:
       "iTracksy needs access to browser applications to track website URLs for time management and productivity analysis. This helps provide detailed insights into your browsing activity.",
-    NSAppleScriptEnabled: true,
+    NSScreenCaptureUsageDescription:
+      "iTracksy uses Screen Recording permission to read window titles via the system window list so it can attribute time to the app and document you are working in. Frames are not recorded or uploaded.",
+    NSAccessibilityUsageDescription:
+      "iTracksy uses Accessibility permission when available to identify the focused window for accurate time tracking. Data stays on your Mac.",
+    // AppleScript dictionary is Developer ID–oriented; keep false under MAS sandbox.
+    NSAppleScriptEnabled: !isMas,
     OSAScriptingDefinition: "com.itracksy.app.sdef",
     LSApplicationCategoryType: "public.app-category.productivity",
   };
 
-  // Hardened runtime + Developer ID; notarize in production when credentials are present
-  if (process.env["NODE_ENV"] === "production") {
-    packagerConfig.osxSign = {
-      optionsForFile: () => ({
+  if (isMas) {
+    packagerConfig.platform = "mas";
+    const provisioningProfile = resolveMasProvisioningProfile();
+    if (provisioningProfile) {
+      packagerConfig.osxSign = {
         identity: appleSigningIdentity,
-        entitlements: entitlementsPath,
-        "entitlements-inherit": entitlementsPath,
-        hardenedRuntime: true,
-        "gatekeeper-assess": false,
-        type: "distribution",
-      }),
-    };
-
-    const appleId = process.env.APPLE_ID;
-    const appleIdPassword = process.env.APPLE_ID_PASSWORD;
-    const teamId = process.env.APPLE_TEAM_ID;
-
-    if (appleId && appleIdPassword && teamId) {
-      packagerConfig.osxNotarize = {
-        //@ts-ignore
-        tool: "notarytool",
-        appleId: appleId,
-        appleIdPassword: appleIdPassword,
-        teamId: teamId,
+        platform: "mas",
+        provisioningProfile,
+        optionsForFile: (filePath: string) => {
+          const nested = filePath.includes(".app/");
+          return {
+            entitlements: nested ? entitlementsInheritPath : entitlementsPath,
+            hardenedRuntime: false,
+            "gatekeeper-assess": false,
+            signatureFlags: undefined,
+          };
+        },
       };
-      console.log("✅ Notarization configured with Apple ID:", appleId);
+      console.log("✅ MAS signing configured; provisioning profile:", provisioningProfile);
+    } else if (skipCodesign) {
+      console.log("⚠️  MAS unsigned/ad-hoc package (MAS_SKIP_SIGN=1 or no profile)");
+      packagerConfig.osxSign = false as unknown as ForgePackagerOptions["osxSign"];
     } else {
-      console.log("⚠️  Skipping notarization - missing Apple Developer credentials");
-      console.log("   APPLE_ID:", appleId ? "✓" : "✗");
-      console.log("   APPLE_ID_PASSWORD:", appleIdPassword ? "✓" : "✗");
-      console.log("   APPLE_TEAM_ID:", teamId ? "✓" : "✗");
-    }
-  } else {
-    packagerConfig.osxSign = {
-      optionsForFile: () => ({
+      console.log(
+        "⚠️  MAS build without provisioning profile — set MAS_PROVISIONING_PROFILE or store/embedded.provisionprofile"
+      );
+      packagerConfig.osxSign = {
         identity: appleSigningIdentity,
-        entitlements: entitlementsPath,
-        "entitlements-inherit": entitlementsPath,
-        hardenedRuntime: true,
-        "gatekeeper-assess": false,
-      }),
-    };
+        platform: "mas",
+        optionsForFile: (filePath: string) => {
+          const nested = filePath.includes(".app/");
+          return {
+            entitlements: nested ? entitlementsInheritPath : entitlementsPath,
+            hardenedRuntime: false,
+            "gatekeeper-assess": false,
+          };
+        },
+      };
+    }
+    // MAS submission does not use Developer ID notarization.
+  } else if (!skipCodesign) {
+    // Hardened runtime + Developer ID; notarize in production when credentials are present
+    if (process.env["NODE_ENV"] === "production") {
+      packagerConfig.osxSign = {
+        optionsForFile: () => ({
+          identity: appleSigningIdentity,
+          entitlements: entitlementsPath,
+          "entitlements-inherit": entitlementsInheritPath,
+          hardenedRuntime: true,
+          "gatekeeper-assess": false,
+          type: "distribution",
+        }),
+      };
+
+      const appleId = process.env.APPLE_ID;
+      const appleIdPassword = process.env.APPLE_ID_PASSWORD;
+      const teamId = process.env.APPLE_TEAM_ID;
+
+      if (appleId && appleIdPassword && teamId) {
+        packagerConfig.osxNotarize = {
+          //@ts-ignore
+          tool: "notarytool",
+          appleId: appleId,
+          appleIdPassword: appleIdPassword,
+          teamId: teamId,
+        };
+        console.log("✅ Notarization configured with Apple ID:", appleId);
+      } else {
+        console.log("⚠️  Skipping notarization - missing Apple Developer credentials");
+        console.log("   APPLE_ID:", appleId ? "✓" : "✗");
+        console.log("   APPLE_ID_PASSWORD:", appleIdPassword ? "✓" : "✗");
+        console.log("   APPLE_TEAM_ID:", teamId ? "✓" : "✗");
+      }
+    } else {
+      packagerConfig.osxSign = {
+        optionsForFile: () => ({
+          identity: appleSigningIdentity,
+          entitlements: entitlementsPath,
+          "entitlements-inherit": entitlementsInheritPath,
+          hardenedRuntime: true,
+          "gatekeeper-assess": false,
+        }),
+      };
+    }
   }
 }
 
 const makers: ForgeConfig["makers"] = (() => {
+  if (storeTarget === "mas") {
+    if (skipCodesign) {
+      // Unsigned smoke: produce a zip of the MAS .app (Transporter needs a signed .pkg).
+      console.log("⚠️  MAS_SKIP_SIGN set — using ZIP maker instead of signed PKG");
+      return [new MakerZIP({})];
+    }
+    return [
+      new MakerPKG({
+        // Mac Installer Distribution identity (not Apple Distribution / Application)
+        identity: process.env.APPLE_INSTALLER_IDENTITY || undefined,
+      }),
+    ];
+  }
+
   if (storeTarget === "msix") {
     const identity = getMsixIdentityFromEnv();
     return [
@@ -173,8 +252,17 @@ const makers: ForgeConfig["makers"] = (() => {
           "A productivity app that tracks time, boosts focus, and provides insights into work habits.",
         publisher: identity.publisher,
         makeVersionWinStoreCompatible: true,
-        // electron-windows-store / makeappx run on Windows CI
+        ...(process.env.WINDOWS_STORE_DEV_CERT
+          ? {
+              devCert: process.env.WINDOWS_STORE_DEV_CERT,
+              certPass: process.env.WINDOWS_STORE_DEV_CERT_PASSWORD || "",
+            }
+          : {}),
         makeappxParams: [],
+        // maker-appx typings omit publisherDisplayName; Store rejects "Reserved"
+        ...( {
+          publisherDisplayName: identity.publisherDisplayName,
+        } as Record<string, string>),
       }),
     ];
   }
