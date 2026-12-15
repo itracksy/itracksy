@@ -10,7 +10,9 @@ permissions:
 
 jobs:
   release-windows:
-    runs-on: windows-latest
+    # Pin to windows-2022: windows-latest now ships VS 18, which node-gyp on Node 20 cannot detect
+    # (get-windows native rebuild fails with "unknown version undefined").
+    runs-on: windows-2022
     steps:
       - name: Check out code
         uses: actions/checkout@v3

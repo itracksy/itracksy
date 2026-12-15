@@ -220,7 +220,9 @@ const makers: ForgeConfig["makers"] = (() => {
     ];
   }
 
-  return [new MakerDeb({}), new MakerRpm({}), new MakerZIP({})];
+  // Deb + zip only. MakerRpm currently fails on GitHub ubuntu runners
+  // (`cp: cannot stat 'usr/*'` during rpmbuild %install).
+  return [new MakerDeb({}), new MakerZIP({})];
 })();
 
 // Main Electron Forge configuration
