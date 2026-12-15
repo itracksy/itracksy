@@ -1,9 +1,4 @@
-import {
-  getDistributionChannel,
-  isAutomaticWindowTrackingLikelyBlocked,
-  isStoreDistribution,
-  shouldUseSelfUpdate,
-} from "./distribution";
+import { getDistributionChannel, isStoreDistribution, shouldUseSelfUpdate } from "./distribution";
 
 describe("distribution helpers", () => {
   const originalEnv = process.env.ITRACKSY_DISTRIBUTION;
@@ -22,24 +17,15 @@ describe("distribution helpers", () => {
     }
   });
 
-  test("defaults to direct", () => {
+  test("defaults to direct with self-update enabled", () => {
     delete process.env.ITRACKSY_DISTRIBUTION;
     delete process.env.VITE_ITRACKSY_DISTRIBUTION;
     expect(getDistributionChannel()).toBe("direct");
     expect(isStoreDistribution()).toBe(false);
     expect(shouldUseSelfUpdate()).toBe(true);
-    expect(isAutomaticWindowTrackingLikelyBlocked()).toBe(false);
   });
 
-  test("detects mas via env", () => {
-    process.env.ITRACKSY_DISTRIBUTION = "mas";
-    expect(getDistributionChannel()).toBe("mas");
-    expect(isStoreDistribution()).toBe(true);
-    expect(shouldUseSelfUpdate()).toBe(false);
-    expect(isAutomaticWindowTrackingLikelyBlocked()).toBe(true);
-  });
-
-  test("detects msix via env", () => {
+  test("detects msix via env and disables self-update", () => {
     process.env.ITRACKSY_DISTRIBUTION = "msix";
     expect(getDistributionChannel()).toBe("msix");
     expect(isStoreDistribution()).toBe(true);

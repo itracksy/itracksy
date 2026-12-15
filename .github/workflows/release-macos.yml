@@ -1,3 +1,7 @@
+# Direct macOS distribution via GitHub Releases.
+# Signs with Developer ID Application + hardened runtime (entitlements.plist),
+# notarizes with notarytool (APPLE_ID / APPLE_ID_PASSWORD / APPLE_TEAM_ID).
+# Not a Mac App Store build — full automatic tracking remains enabled.
 name: Release macOS
 
 on:

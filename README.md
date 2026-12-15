@@ -36,7 +36,9 @@ There is no separate marketing website. Privacy and terms for store listings liv
 - [Privacy Policy](https://itracksy.github.io/itracksy/privacy.html)
 - [Terms of Use](https://itracksy.github.io/itracksy/terms.html)
 
-Store packaging (Mac App Store / Microsoft Store) is documented in [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
+macOS is distributed from GitHub Releases (Developer ID + notarization) with full tracking.
+Windows can ship via the Microsoft Store (MSIX) and/or direct Releases — see
+[`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
 
 ### Windows Installation
 

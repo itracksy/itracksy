@@ -1,40 +1,15 @@
 /**
- * Helpers for Mac App Store / Microsoft Store packaging targets.
- * Identity and certificate values come from env — never hard-code secrets.
+ * Helpers for Microsoft Store (MSIX/AppX) packaging.
+ * Identity values come from env — never hard-code secrets.
  */
-import fs from "node:fs";
-import path from "node:path";
-
-export type StoreTarget = "none" | "mas" | "msix";
+export type StoreTarget = "none" | "msix";
 
 export function resolveStoreTarget(): StoreTarget {
   const fromEnv = (process.env.ITRACKSY_STORE_TARGET || "").toLowerCase();
-  if (fromEnv === "mas" || fromEnv === "msix") {
-    return fromEnv;
+  if (fromEnv === "msix") {
+    return "msix";
   }
-
-  // electron-forge passes `--platform=mas`
-  const platformIdx = process.argv.indexOf("--platform");
-  if (platformIdx >= 0) {
-    const platform = process.argv[platformIdx + 1];
-    if (platform === "mas") {
-      return "mas";
-    }
-  }
-
   return "none";
-}
-
-export function resolveMasProvisioningProfile(): string | undefined {
-  const fromEnv = process.env.MAS_PROVISIONING_PROFILE?.trim();
-  if (fromEnv && fs.existsSync(fromEnv)) {
-    return fromEnv;
-  }
-  const placeholder = path.join(__dirname, "store", "embedded.provisionprofile");
-  if (fs.existsSync(placeholder)) {
-    return placeholder;
-  }
-  return undefined;
 }
 
 export function getMsixIdentityFromEnv() {
@@ -46,12 +21,4 @@ export function getMsixIdentityFromEnv() {
     applicationId: process.env.WINDOWS_STORE_APPLICATION_ID || "iTracksy",
     packageDisplayName: process.env.WINDOWS_STORE_PACKAGE_DISPLAY_NAME || "iTracksy",
   };
-}
-
-export function shouldSkipCodesign(): boolean {
-  return (
-    process.env.MAS_SKIP_SIGN === "1" ||
-    process.env.STORE_SKIP_SIGN === "1" ||
-    process.env.CSC_IDENTITY_AUTO_DISCOVERY === "false"
-  );
 }

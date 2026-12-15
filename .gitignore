@@ -117,12 +117,11 @@ logs.txt
 screenshots/
 .playwright-cli
 
-# Store signing artifacts (never commit)
+# Signing / store artifacts (never commit)
 *.p12
 *.pem
 *.mobileprovision
 *.provisionprofile
-store/embedded.provisionprofile
 store/msix.identity.env
 *.cer
 *.cert

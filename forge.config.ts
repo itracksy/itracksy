@@ -16,26 +16,19 @@ import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
-import { MakerPKG } from "@electron-forge/maker-pkg";
 import { MakerAppX } from "@electron-forge/maker-appx";
 import { PublisherGithub } from "@electron-forge/publisher-github";
-import {
-  getMsixIdentityFromEnv,
-  resolveMasProvisioningProfile,
-  resolveStoreTarget,
-  shouldSkipCodesign,
-} from "./forge.store";
+import { getMsixIdentityFromEnv, resolveStoreTarget } from "./forge.store";
 
 // Track native module dependencies that need to be packaged
 let nativeModuleDependenciesToPackage: string[] = [];
 
 const storeTarget = resolveStoreTarget();
-const skipCodesign = shouldSkipCodesign();
-if (storeTarget !== "none") {
-  // Bake distribution into Vite-bundled code (renderer + main).
-  process.env.VITE_ITRACKSY_DISTRIBUTION = storeTarget;
-  process.env.ITRACKSY_DISTRIBUTION = storeTarget;
-  console.log(`[forge] Store target: ${storeTarget}`);
+if (storeTarget === "msix") {
+  // Bake Microsoft Store channel into Vite-bundled code (disables self-update).
+  process.env.VITE_ITRACKSY_DISTRIBUTION = "msix";
+  process.env.ITRACKSY_DISTRIBUTION = "msix";
+  console.log("[forge] Store target: msix");
 }
 
 /**
@@ -93,7 +86,7 @@ const packagerConfig: ForgePackagerOptions = {
   icon: process.platform === "win32" ? "./resources/icon.ico" : "./resources/icon",
   // The bundle ID for the application
   appBundleId: "com.itracksy.app",
-  // Mac App Store / Launch Services category
+  // Launch Services category (direct Mac download / Developer ID)
   appCategoryType: "public.app-category.productivity",
   // Define custom protocols for the application
   protocols: [
@@ -106,141 +99,70 @@ const packagerConfig: ForgePackagerOptions = {
   extraResource: ["./resources"],
 };
 
-// Configure macOS-specific settings (both development and production)
-if (process.platform === "darwin" || storeTarget === "mas") {
-  const isMas = storeTarget === "mas";
-  const entitlementsPath = path.join(
-    __dirname,
-    isMas ? "entitlements.mas.plist" : "entitlements.plist"
-  );
-  const entitlementsInheritPath = path.join(
-    __dirname,
-    isMas ? "entitlements.mas.inherit.plist" : "entitlements.plist"
-  );
+// Configure macOS Developer ID signing + notarization (direct GitHub Releases)
+if (process.platform === "darwin") {
+  const entitlementsPath = path.join(__dirname, "entitlements.plist");
   const appleSigningIdentity =
     process.env.APPLE_SIGNING_IDENTITY && process.env.APPLE_SIGNING_IDENTITY.trim().length > 0
       ? process.env.APPLE_SIGNING_IDENTITY
-      : isMas
-        ? "Apple Distribution"
-        : "Developer ID Application";
+      : "Developer ID Application";
 
-  // Add Info.plist keys for Apple Events usage (direct builds).
-  // MAS builds keep usage strings for honesty but sandbox likely blocks the APIs.
+  // Info.plist keys for Apple Events / browser URL tracking (full tracking on Mac)
   packagerConfig.extendInfo = {
     NSAppleEventsUsageDescription:
       "iTracksy needs access to browser applications to track website URLs for time management and productivity analysis. This helps provide detailed insights into your browsing activity.",
-    NSAppleScriptEnabled: !isMas,
+    NSAppleScriptEnabled: true,
     OSAScriptingDefinition: "com.itracksy.app.sdef",
     LSApplicationCategoryType: "public.app-category.productivity",
   };
 
-  if (isMas) {
-    packagerConfig.platform = "mas";
-    const provisioningProfile = resolveMasProvisioningProfile();
-    if (provisioningProfile) {
-      packagerConfig.osxSign = {
+  // Hardened runtime + Developer ID; notarize in production when credentials are present
+  if (process.env["NODE_ENV"] === "production") {
+    packagerConfig.osxSign = {
+      optionsForFile: () => ({
         identity: appleSigningIdentity,
-        platform: "mas",
-        provisioningProfile,
-        optionsForFile: (filePath: string) => {
-          const nested = filePath.includes(".app/");
-          return {
-            entitlements: nested ? entitlementsInheritPath : entitlementsPath,
-            hardenedRuntime: false,
-            "gatekeeper-assess": false,
-            signatureFlags: undefined,
-          };
-        },
+        entitlements: entitlementsPath,
+        "entitlements-inherit": entitlementsPath,
+        hardenedRuntime: true,
+        "gatekeeper-assess": false,
+        type: "distribution",
+      }),
+    };
+
+    const appleId = process.env.APPLE_ID;
+    const appleIdPassword = process.env.APPLE_ID_PASSWORD;
+    const teamId = process.env.APPLE_TEAM_ID;
+
+    if (appleId && appleIdPassword && teamId) {
+      packagerConfig.osxNotarize = {
+        //@ts-ignore
+        tool: "notarytool",
+        appleId: appleId,
+        appleIdPassword: appleIdPassword,
+        teamId: teamId,
       };
-      console.log("✅ MAS signing configured; provisioning profile:", provisioningProfile);
-    } else if (skipCodesign) {
-      console.log("⚠️  MAS unsigned/ad-hoc package (MAS_SKIP_SIGN=1 or no profile)");
-      packagerConfig.osxSign = false as unknown as ForgePackagerOptions["osxSign"];
+      console.log("✅ Notarization configured with Apple ID:", appleId);
     } else {
-      console.log(
-        "⚠️  MAS build without provisioning profile — set MAS_PROVISIONING_PROFILE or store/embedded.provisionprofile"
-      );
-      packagerConfig.osxSign = {
+      console.log("⚠️  Skipping notarization - missing Apple Developer credentials");
+      console.log("   APPLE_ID:", appleId ? "✓" : "✗");
+      console.log("   APPLE_ID_PASSWORD:", appleIdPassword ? "✓" : "✗");
+      console.log("   APPLE_TEAM_ID:", teamId ? "✓" : "✗");
+    }
+  } else {
+    packagerConfig.osxSign = {
+      optionsForFile: () => ({
         identity: appleSigningIdentity,
-        platform: "mas",
-        optionsForFile: (filePath: string) => {
-          const nested = filePath.includes(".app/");
-          return {
-            entitlements: nested ? entitlementsInheritPath : entitlementsPath,
-            hardenedRuntime: false,
-            "gatekeeper-assess": false,
-          };
-        },
-      };
-    }
-    // MAS submission does not use Developer ID notarization.
-  } else if (!skipCodesign) {
-    // Configure codesigning and notarization for production builds
-    if (process.env["NODE_ENV"] === "production") {
-      packagerConfig.osxSign = {
-        // Options for codesigning the application
-        optionsForFile: () => ({
-          identity: appleSigningIdentity,
-          entitlements: entitlementsPath,
-          "entitlements-inherit": entitlementsInheritPath,
-          hardenedRuntime: true,
-          "gatekeeper-assess": false,
-          // Ensure proper signing of all components
-          type: "distribution",
-        }),
-      };
-
-      // Only configure notarization if all required credentials are present
-      const appleId = process.env.APPLE_ID;
-      const appleIdPassword = process.env.APPLE_ID_PASSWORD;
-      const teamId = process.env.APPLE_TEAM_ID;
-
-      if (appleId && appleIdPassword && teamId) {
-        packagerConfig.osxNotarize = {
-          //@ts-ignore
-          tool: "notarytool",
-          appleId: appleId,
-          appleIdPassword: appleIdPassword,
-          teamId: teamId,
-        };
-        console.log("✅ Notarization configured with Apple ID:", appleId);
-      } else {
-        console.log("⚠️  Skipping notarization - missing Apple Developer credentials");
-        console.log("   APPLE_ID:", appleId ? "✓" : "✗");
-        console.log("   APPLE_ID_PASSWORD:", appleIdPassword ? "✓" : "✗");
-        console.log("   APPLE_TEAM_ID:", teamId ? "✓" : "✗");
-      }
-    } else {
-      // Development signing configuration
-      packagerConfig.osxSign = {
-        optionsForFile: () => ({
-          identity: appleSigningIdentity,
-          entitlements: entitlementsPath,
-          "entitlements-inherit": entitlementsInheritPath,
-          hardenedRuntime: true,
-          "gatekeeper-assess": false,
-        }),
-      };
-    }
+        entitlements: entitlementsPath,
+        "entitlements-inherit": entitlementsPath,
+        hardenedRuntime: true,
+        "gatekeeper-assess": false,
+      }),
+    };
   }
 }
 
 const makers: ForgeConfig["makers"] = (() => {
-  if (storeTarget === "mas") {
-    if (skipCodesign) {
-      // Unsigned smoke: produce a zip of the MAS .app (Transporter needs a signed .pkg).
-      console.log("⚠️  MAS_SKIP_SIGN set — using ZIP maker instead of signed PKG");
-      return [new MakerZIP({})];
-    }
-    return [
-      new MakerPKG({
-        // Mac Installer Distribution identity (not Apple Distribution / Application)
-        identity: process.env.APPLE_INSTALLER_IDENTITY || undefined,
-      }),
-    ];
-  }
-
-  if (storeTarget === "msix" || (process.env.ITRACKSY_STORE_TARGET === "msix" && process.platform === "win32")) {
+  if (storeTarget === "msix") {
     const identity = getMsixIdentityFromEnv();
     return [
       new MakerAppX({
