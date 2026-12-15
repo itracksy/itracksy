@@ -8,7 +8,8 @@ permissions:
 
 jobs:
   msix:
-    runs-on: windows-latest
+    runs-on: windows-2022
+    timeout-minutes: 60
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -22,8 +23,38 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Create throwaway packaging certificate
+        shell: pwsh
+        env:
+          WINDOWS_STORE_PUBLISHER: ${{ secrets.WINDOWS_STORE_PUBLISHER }}
+        run: |
+          if (-not $env:WINDOWS_STORE_PUBLISHER) {
+            throw "WINDOWS_STORE_PUBLISHER secret is required"
+          }
+          # Password is local to this job only — never committed or printed.
+          $passPlain = [guid]::NewGuid().ToString("N")
+          $pass = ConvertTo-SecureString -String $passPlain -Force -AsPlainText
+          $subject = $env:WINDOWS_STORE_PUBLISHER
+          $cert = New-SelfSignedCertificate `
+            -Type Custom `
+            -Subject $subject `
+            -KeyUsage DigitalSignature `
+            -FriendlyName "iTracksy Store Packaging (CI)" `
+            -CertStoreLocation "Cert:\CurrentUser\My" `
+            -TextExtension @(
+              "2.5.29.37={text}1.3.6.1.5.5.7.3.3",
+              "2.5.29.19={text}"
+            )
+          $pfx = Join-Path $env:RUNNER_TEMP "itracksy-store-dev.pfx"
+          Export-PfxCertificate -Cert $cert -FilePath $pfx -Password $pass | Out-Null
+          "WINDOWS_STORE_DEV_CERT=$pfx" >> $env:GITHUB_ENV
+          "WINDOWS_STORE_DEV_CERT_PASSWORD=$passPlain" >> $env:GITHUB_ENV
+          Write-Host "Created packaging certificate for $subject"
+
       - name: Build MSIX / AppX package
         env:
+          GYP_MSVS_VERSION: "2022"
+          npm_config_msvs_version: "2022"
           ITRACKSY_STORE_TARGET: msix
           VITE_ITRACKSY_DISTRIBUTION: msix
           NODE_ENV: production
@@ -47,4 +78,4 @@ jobs:
             out/make/**/*.appx
             out/make/**/*.msix
             out/make/appx/**
-          if-no-files-found: warn
+          if-no-files-found: error

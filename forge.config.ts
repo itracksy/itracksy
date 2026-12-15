@@ -166,15 +166,27 @@ const makers: ForgeConfig["makers"] = (() => {
     const identity = getMsixIdentityFromEnv();
     return [
       new MakerAppX({
-        // Placeholder identity fields — override via env (see store/msix.identity.example.env)
+        // Identity from Partner Center via env (see store/msix.identity.example.env)
         packageName: identity.name,
         packageDisplayName: identity.packageDisplayName,
         packageDescription:
           "A productivity app that tracks time, boosts focus, and provides insights into work habits.",
         publisher: identity.publisher,
         makeVersionWinStoreCompatible: true,
-        // electron-windows-store / makeappx run on Windows CI
+        // Required on CI: MakerAppX otherwise runs makecert interactively and hangs.
+        // Create a throwaway PFX whose Subject matches WINDOWS_STORE_PUBLISHER.
+        ...(process.env.WINDOWS_STORE_DEV_CERT
+          ? {
+              devCert: process.env.WINDOWS_STORE_DEV_CERT,
+              certPass: process.env.WINDOWS_STORE_DEV_CERT_PASSWORD || "",
+            }
+          : {}),
         makeappxParams: [],
+        // Passed through to electron-windows-store (not on MakerAppXConfig typings).
+        // Without this the manifest gets PublisherDisplayName "Reserved" and Partner Center rejects.
+        ...({
+          publisherDisplayName: identity.publisherDisplayName,
+        } as Record<string, string>),
       }),
     ];
   }

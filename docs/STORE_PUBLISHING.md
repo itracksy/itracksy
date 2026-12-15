@@ -110,12 +110,16 @@ Accessibility and Screen Recording still require the user to grant TCC permissio
 export WINDOWS_STORE_IDENTITY_NAME="…"
 export WINDOWS_STORE_PUBLISHER="CN=…"
 export WINDOWS_STORE_PUBLISHER_DISPLAY_NAME="…"
+# On Windows, also set a throwaway PFX whose Subject matches WINDOWS_STORE_PUBLISHER.
+# Without it, MakerAppX runs makecert interactively and hangs on CI / headless shells.
+export WINDOWS_STORE_DEV_CERT="C:\\path\\to\\dev.pfx"
+export WINDOWS_STORE_DEV_CERT_PASSWORD="…"
 npm run make:msix
 ```
 
-Or run **Actions → Microsoft Store build (MSIX) → Run workflow**.
+Or run **Actions → Microsoft Store build (MSIX) → Run workflow** (creates a throwaway PFX automatically).
 
-Upload the AppX/MSIX via Partner Center.
+Upload the AppX/MSIX via Partner Center. Microsoft re-signs for Store distribution.
 
 ### Secrets (names only)
 
