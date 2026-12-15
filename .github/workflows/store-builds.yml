@@ -8,7 +8,7 @@ permissions:
 
 jobs:
   msix:
-    runs-on: windows-latest
+    runs-on: windows-2022
     steps:
       - name: Check out code
         uses: actions/checkout@v4
@@ -24,6 +24,8 @@ jobs:
 
       - name: Build MSIX / AppX package
         env:
+          GYP_MSVS_VERSION: "2022"
+          npm_config_msvs_version: "2022"
           ITRACKSY_STORE_TARGET: msix
           VITE_ITRACKSY_DISTRIBUTION: msix
           NODE_ENV: production
