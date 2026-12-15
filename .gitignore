@@ -116,3 +116,14 @@ local.db
 logs.txt
 screenshots/
 .playwright-cli
+
+# Signing / store artifacts (never commit)
+*.p12
+*.pem
+*.mobileprovision
+*.provisionprofile
+store/msix.identity.env
+*.cer
+*.cert
+*.key
+

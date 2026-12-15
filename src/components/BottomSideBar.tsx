@@ -16,6 +16,7 @@ import { breakDurationAtom } from "@/context/board";
 import { useNavigate } from "@tanstack/react-router";
 import { getTitleTimeEntry } from "@/api/db/timeEntryExt";
 import { useSidebar } from "@/components/ui/sidebar";
+import { APP_URLS } from "@/config/app-urls";
 
 export function BottomSideBar() {
   const [breakDuration, setBreakDuration] = useAtom(breakDurationAtom);
@@ -127,7 +128,7 @@ export function BottomSideBar() {
 
   const openFeedbackLink = () => {
     trpcClient.utils.openExternalUrl.mutate({
-      url: "https://itracksy.com/feedback",
+      url: APP_URLS.feedback,
     });
   };
 

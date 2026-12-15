@@ -1,7 +1,7 @@
 {
   "name": "itracksy",
   "productName": "itracksy",
-  "version": "1.0.292",
+  "version": "1.0.293",
   "description": "A productivity app that tracks time, boosts focus, and provides insights into work habits, helping you manage time effectively and stay productive.",
   "main": ".vite/build/main.js",
   "scripts": {
@@ -16,6 +16,7 @@
     "win-make": "npm run clean:out && npm run debug-make",
     "win-build": "cross-env PLATFORM=win32 npm run make",
     "mac-build": "cross-env PLATFORM=darwin npm run make",
+    "make:msix": "cross-env ITRACKSY_STORE_TARGET=msix VITE_ITRACKSY_DISTRIBUTION=msix NODE_ENV=production electron-forge make --platform=win32",
     "clean:out": "powershell -Command \"Stop-Process -Name itracksy -Force -ErrorAction SilentlyContinue; Start-Sleep -Seconds 2; Remove-Item -Path out -Force -Recurse -ErrorAction SilentlyContinue\"",
     "package:auto": "./scripts/package-and-open.sh",
     "publish": "electron-forge publish",
@@ -57,6 +58,7 @@
   },
   "devDependencies": {
     "@electron-forge/cli": "^7.8.3",
+    "@electron-forge/maker-appx": "^7.8.3",
     "@electron-forge/maker-deb": "^7.8.3",
     "@electron-forge/maker-dmg": "^7.8.3",
     "@electron-forge/maker-rpm": "^7.8.3",

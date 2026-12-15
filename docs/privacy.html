@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>iTracksy Privacy Policy</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fg: #1a1a1a;
+        --muted: #555;
+        --bg: #fafafa;
+        --card: #fff;
+        --border: #e5e5e5;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --fg: #f2f2f2;
+          --muted: #aaa;
+          --bg: #111;
+          --card: #1a1a1a;
+          --border: #333;
+        }
+      }
+      body {
+        margin: 0;
+        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+        background: var(--bg);
+        color: var(--fg);
+        line-height: 1.55;
+      }
+      main {
+        max-width: 42rem;
+        margin: 0 auto;
+        padding: 2.5rem 1.25rem 4rem;
+      }
+      h1 {
+        font-size: 1.75rem;
+        margin: 0 0 0.35rem;
+      }
+      h2 {
+        font-size: 1.15rem;
+        margin: 1.75rem 0 0.5rem;
+      }
+      p,
+      li {
+        color: var(--fg);
+      }
+      .muted {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      ul {
+        padding-left: 1.2rem;
+      }
+      a {
+        color: inherit;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--border);
+        border-radius: 8px;
+        padding: 1.25rem 1.35rem;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>iTracksy Privacy Policy</h1>
+      <p class="muted">Last updated: 2026-03-16</p>
+
+      <div class="card">
+        <p>
+          iTracksy is a desktop productivity app that tracks time and active window activity on
+          your computer. This policy describes what the app does with data. It is not legal advice.
+        </p>
+
+        <h2>Data stored on your device</h2>
+        <p>
+          Activity and time-tracking data (for example window titles, application names, optional
+          browser URLs when permissions allow, focus sessions, projects, and categories) is stored
+          locally in a SQLite database on your device. You can find the database path in the app’s
+          About section.
+        </p>
+
+        <h2>Permissions (macOS)</h2>
+        <p>
+          On macOS, automatic activity tracking may request Accessibility and Screen Recording
+          permissions so the app can read the active window title and, when available, browser
+          URLs. These permissions are granted by you in System Settings and can be revoked at any
+          time.
+        </p>
+
+        <h2>Optional analytics and diagnostics</h2>
+        <ul>
+          <li>
+            <strong>PostHog</strong> may receive product analytics events (for example feature
+            usage) when configured in the build. This helps improve the product.
+          </li>
+          <li>
+            <strong>Axiom</strong> may receive application error and diagnostic logs in production
+            builds when configured.
+          </li>
+        </ul>
+        <p>
+          Time-tracking content (window titles, URLs, project notes) is intended to stay on your
+          device. Analytics and logging are limited to operational/product signals configured in the
+          build—not a full export of your activity history.
+        </p>
+
+        <h2>What we do not do</h2>
+        <ul>
+          <li>We do not sell your personal data.</li>
+          <li>We do not require an account for local tracking.</li>
+          <li>
+            We do not restore or depend on the former itracksy.com marketing website for privacy
+            disclosures.
+          </li>
+        </ul>
+
+        <h2>Updates</h2>
+        <p>
+          Builds distributed directly from
+          <a href="https://github.com/itracksy/itracksy/releases">GitHub Releases</a>
+          may check GitHub for newer versions. The Microsoft Store edition is updated by the store
+          instead.
+        </p>
+
+        <h2>Contact</h2>
+        <p>
+          Questions or requests:
+          <a href="https://github.com/itracksy/itracksy/issues/new">open a GitHub issue</a>.
+        </p>
+
+        <p class="muted">
+          Source:
+          <a href="https://github.com/itracksy/itracksy">github.com/itracksy/itracksy</a>
+        </p>
+      </div>
+    </main>
+  </body>
+</html>

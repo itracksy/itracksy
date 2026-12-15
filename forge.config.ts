@@ -16,10 +16,20 @@ import { VitePlugin } from "@electron-forge/plugin-vite";
 import { FusesPlugin } from "@electron-forge/plugin-fuses";
 import { FuseV1Options, FuseVersion } from "@electron/fuses";
 import { MakerSquirrel } from "@electron-forge/maker-squirrel";
+import { MakerAppX } from "@electron-forge/maker-appx";
 import { PublisherGithub } from "@electron-forge/publisher-github";
+import { getMsixIdentityFromEnv, resolveStoreTarget } from "./forge.store";
 
 // Track native module dependencies that need to be packaged
 let nativeModuleDependenciesToPackage: string[] = [];
+
+const storeTarget = resolveStoreTarget();
+if (storeTarget === "msix") {
+  // Bake Microsoft Store channel into Vite-bundled code (disables self-update).
+  process.env.VITE_ITRACKSY_DISTRIBUTION = "msix";
+  process.env.ITRACKSY_DISTRIBUTION = "msix";
+  console.log("[forge] Store target: msix");
+}
 
 /**
  * External dependencies that require special handling during Electron packaging.
@@ -76,6 +86,8 @@ const packagerConfig: ForgePackagerOptions = {
   icon: process.platform === "win32" ? "./resources/icon.ico" : "./resources/icon",
   // The bundle ID for the application
   appBundleId: "com.itracksy.app",
+  // Launch Services category (direct Mac download / Developer ID)
+  appCategoryType: "public.app-category.productivity",
   // Define custom protocols for the application
   protocols: [
     {
@@ -87,7 +99,7 @@ const packagerConfig: ForgePackagerOptions = {
   extraResource: ["./resources"],
 };
 
-// Configure macOS-specific settings (both development and production)
+// Configure macOS Developer ID signing + notarization (direct GitHub Releases)
 if (process.platform === "darwin") {
   const entitlementsPath = path.join(__dirname, "entitlements.plist");
   const appleSigningIdentity =
@@ -95,31 +107,28 @@ if (process.platform === "darwin") {
       ? process.env.APPLE_SIGNING_IDENTITY
       : "Developer ID Application";
 
-  // Add Info.plist keys for Apple Events usage
+  // Info.plist keys for Apple Events / browser URL tracking (full tracking on Mac)
   packagerConfig.extendInfo = {
     NSAppleEventsUsageDescription:
       "iTracksy needs access to browser applications to track website URLs for time management and productivity analysis. This helps provide detailed insights into your browsing activity.",
-    // Additional Info.plist keys for better permission handling
     NSAppleScriptEnabled: true,
     OSAScriptingDefinition: "com.itracksy.app.sdef",
+    LSApplicationCategoryType: "public.app-category.productivity",
   };
 
-  // Configure codesigning and notarization for production builds
+  // Hardened runtime + Developer ID; notarize in production when credentials are present
   if (process.env["NODE_ENV"] === "production") {
     packagerConfig.osxSign = {
-      // Options for codesigning the application
       optionsForFile: () => ({
         identity: appleSigningIdentity,
         entitlements: entitlementsPath,
         "entitlements-inherit": entitlementsPath,
         hardenedRuntime: true,
         "gatekeeper-assess": false,
-        // Ensure proper signing of all components
         type: "distribution",
       }),
     };
 
-    // Only configure notarization if all required credentials are present
     const appleId = process.env.APPLE_ID;
     const appleIdPassword = process.env.APPLE_ID_PASSWORD;
     const teamId = process.env.APPLE_TEAM_ID;
@@ -140,7 +149,6 @@ if (process.platform === "darwin") {
       console.log("   APPLE_TEAM_ID:", teamId ? "✓" : "✗");
     }
   } else {
-    // Development signing configuration
     packagerConfig.osxSign = {
       optionsForFile: () => ({
         identity: appleSigningIdentity,
@@ -154,6 +162,23 @@ if (process.platform === "darwin") {
 }
 
 const makers: ForgeConfig["makers"] = (() => {
+  if (storeTarget === "msix") {
+    const identity = getMsixIdentityFromEnv();
+    return [
+      new MakerAppX({
+        // Placeholder identity fields — override via env (see store/msix.identity.example.env)
+        packageName: identity.name,
+        packageDisplayName: identity.packageDisplayName,
+        packageDescription:
+          "A productivity app that tracks time, boosts focus, and provides insights into work habits.",
+        publisher: identity.publisher,
+        makeVersionWinStoreCompatible: true,
+        // electron-windows-store / makeappx run on Windows CI
+        makeappxParams: [],
+      }),
+    ];
+  }
+
   if (process.platform === "darwin") {
     return [
       new MakerDMG({

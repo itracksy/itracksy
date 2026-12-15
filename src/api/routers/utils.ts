@@ -8,6 +8,7 @@ import {
 } from "../../main/windows/notification";
 import { sendNotificationToWindow } from "../../helpers/notification/notification-window-utils";
 import { buildAppLinks } from "../../config/app-links";
+import { shouldUseSelfUpdate } from "../../config/distribution";
 
 import { logger } from "../../helpers/logger";
 import path from "path";
@@ -177,11 +178,24 @@ export const utilsRouter = t.router({
       }
     }),
 
-  // Version checking procedure
+  // Version checking procedure (disabled for store builds — stores update the app)
   checkForUpdates: protectedProcedure.query(async () => {
     try {
-      logger.info("Checking for updates...");
       const currentVersion = app.getVersion();
+
+      if (!shouldUseSelfUpdate()) {
+        logger.info("Self-update disabled for store distribution", { currentVersion });
+        return {
+          status: "success" as const,
+          message: "Updates are managed by the app store.",
+          hasUpdate: false,
+          currentVersion,
+          latestVersion: currentVersion,
+          downloadUrl: undefined as string | undefined,
+        };
+      }
+
+      logger.info("Checking for updates...");
       logger.info(`Current app version: ${currentVersion}`);
 
       // Fetch the latest release from GitHub
@@ -195,12 +209,13 @@ export const utilsRouter = t.router({
           status: "error" as const,
           message: "Failed to check for updates. Please try again later.",
           hasUpdate: false,
+          downloadUrl: undefined as string | undefined,
         };
       }
 
       const release = await response.json();
       const latestVersion = release.tag_name.replace("v", "");
-      const downloadUrl = getPlatformDownloadUrl(latestVersion);
+      const downloadUrl: string | undefined = getPlatformDownloadUrl(latestVersion);
 
       logger.info(`Latest version available: ${latestVersion}`);
 
@@ -223,6 +238,7 @@ export const utilsRouter = t.router({
         status: "error" as const,
         message: "Failed to check for updates. Please try again later.",
         hasUpdate: false,
+        downloadUrl: undefined as string | undefined,
       };
     }
   }),
@@ -235,6 +251,13 @@ export const utilsRouter = t.router({
       })
     )
     .mutation(async ({ input, ctx }) => {
+      if (!shouldUseSelfUpdate()) {
+        return {
+          status: "error" as const,
+          message: "Self-update is disabled for store builds. Use the app store to update.",
+        };
+      }
+
       const { downloadUrl } = input;
 
       try {

@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { DownloadIcon, ExternalLinkIcon, RefreshCwIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { trpcClient } from "@/utils/trpc";
+import { GITHUB_RELEASES } from "@/config/app-urls";
 import path from "path";
 
 export interface VersionInfo {
@@ -263,7 +264,9 @@ export function VersionChecker({
   // Handle opening download URL in browser
   const handleOpenDownloadLink = async () => {
     try {
-      await trpcClient.utils.openExternalUrl.mutate({ url: "https://itracksy.com/download" });
+      await trpcClient.utils.openExternalUrl.mutate({
+        url: versionInfo?.downloadUrl || GITHUB_RELEASES,
+      });
     } catch (error) {
       console.error("Failed to open download URL:", error);
     }

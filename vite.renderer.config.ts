@@ -2,7 +2,7 @@ import path from "path";
 import react from "@vitejs/plugin-react";
 import type { ConfigEnv, UserConfig } from "vite";
 import { defineConfig } from "vite";
-import { pluginExposeRenderer } from "./vite.base.config";
+import { getDistributionDefine, pluginExposeRenderer } from "./vite.base.config";
 
 // https://vitejs.dev/config
 export default defineConfig((env) => {
@@ -17,6 +17,7 @@ export default defineConfig((env) => {
     build: {
       outDir: `.vite/renderer/${name}`,
     },
+    define: getDistributionDefine(),
     plugins: [pluginExposeRenderer(name), react()],
     resolve: {
       preserveSymlinks: true,

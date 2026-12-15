@@ -1,13 +1,19 @@
 import type { ConfigEnv, UserConfig } from "vite";
 import { defineConfig, mergeConfig } from "vite";
-import { getBuildConfig, getBuildDefine, external, pluginHotRestart } from "./vite.base.config";
+import {
+  getBuildConfig,
+  getBuildDefine,
+  getDistributionDefine,
+  external,
+  pluginHotRestart,
+} from "./vite.base.config";
 import path from "path";
 
 // https://vitejs.dev/config
 export default defineConfig((env) => {
   const forgeEnv = env as ConfigEnv<"build">;
   const { forgeConfigSelf } = forgeEnv;
-  const define = getBuildDefine(forgeEnv);
+  const define = { ...getBuildDefine(forgeEnv), ...getDistributionDefine() };
   const config: UserConfig = {
     build: {
       lib: {
