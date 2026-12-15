@@ -1,6 +1,6 @@
 # Distributing iTracksy (GitHub Releases + Microsoft Store)
 
-The former `itracksy.com` / `itracksy-web` site must **not** be restored. Privacy and terms are served from **GitHub Pages** in this repo (`docs/`).
+There is no separate marketing site. Privacy and terms are served from **GitHub Pages** in this repo (`docs/`). Do not restore any retired website.
 
 ## Distribution model
 
@@ -31,7 +31,7 @@ Self-update is disabled only when `VITE_ITRACKSY_DISTRIBUTION=msix` (or `process
 2. Source: **Deploy from a branch**.
 3. Branch: `main`, folder: **/docs**.
 4. Confirm the privacy and terms URLs above load.
-5. Optional: clear the repo homepage if it still points at `itracksy.com`.
+5. Repo About homepage should point at [GitHub Releases](https://github.com/itracksy/itracksy/releases/latest) (not any retired domain).
 
 Use the privacy URL in Partner Center (and anywhere else a privacy policy is required).
 

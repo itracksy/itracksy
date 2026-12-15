@@ -1,6 +1,6 @@
 /**
  * Canonical public URLs for iTracksy.
- * The marketing website was intentionally removed; do not point users there.
+ * Distribution and docs live on GitHub / GitHub Pages — do not point users at any retired domain.
  */
 export const GITHUB_REPO = "https://github.com/itracksy/itracksy";
 export const GITHUB_RELEASES = `${GITHUB_REPO}/releases`;

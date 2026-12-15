@@ -63,20 +63,17 @@ Or run the script directly:
 ./scripts/screenshots-scripts/generate-screenshots.sh --help
 ```
 
-The screenshots are generated in `/Users/owner/source/itracksy.com/itracksy-web/public/screenshots/`.
+The screenshots are written to `./screenshots/` in this repository (for the README and release notes). There is no separate marketing site.
 
-## Building the Landing Page
+## Using screenshots in the README / Releases
 
-### 1. Page Structure
+### 1. Placement
 
-The landing page should have the following structure:
+Typical layout:
 
-- Hero section with a tagline and call-to-action
-- Features section (using screenshots)
-- Benefits section
-- Testimonials (if available)
-- Pricing (if applicable)
-- Download/Call-to-action
+- Hero / product screenshot near the top of the README Download section
+- Feature screenshots under Features
+- Link users to [GitHub Releases](https://github.com/itracksy/itracksy/releases/latest) for download
 
 ### 2. Feature Section Implementation
 

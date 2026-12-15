@@ -1,9 +1,28 @@
 # iTracksy
 
-iTracksy is a powerful desktop application for tracking your activities and managing projects efficiently. It provides real-time window activity tracking, project management with boards, and detailed time analytics to help you understand how you spend your time.
+The Only Time Tracker You Need — automatic desktop activity tracking, focus sessions, and time analytics.
 
-![Screenshot 2025-03-08 at 20 18 19](https://github.com/user-attachments/assets/e2255cb1-4a3c-4ab8-a83b-c95c3196caab)
-![Screenshot 2025-03-25 at 14 40 29](https://github.com/user-attachments/assets/617b065d-88ff-4f5b-9734-518fe9e4436d)
+![iTracksy activity tracking](./screenshots/activity-tracking.png)
+
+## Download
+
+Get the latest build from **[GitHub Releases](https://github.com/itracksy/itracksy/releases/latest)**. Asset filenames include the version number, so open that page and pick the file for your platform:
+
+| Platform | What to download |
+| --- | --- |
+| **macOS Apple Silicon** | `itracksy-*-arm64.dmg` (signed + notarized) — or `itracksy-darwin-arm64-*.zip` |
+| **macOS Intel** | `itracksy-*-x64.dmg` (signed + notarized) — or `itracksy-darwin-x64-*.zip` |
+| **Windows** | `itracksy-*.Setup.exe` |
+| **Linux** | `itracksy_*_amd64.deb`, `itracksy-*-1.x86_64.rpm`, or `itracksy-linux-x64-*.zip` |
+| **Microsoft Store** | [iTracksy on Microsoft Store](https://apps.microsoft.com/detail/9NPGCV55ZP2F) — *coming soon / in certification* |
+
+**Install notes**
+
+- **macOS:** open the `.dmg`, drag iTracksy to Applications. Developer ID signed and notarized — no Gatekeeper workarounds. Grant Accessibility / Screen Recording when prompted ([permissions guide](./docs/MACOS_PERMISSIONS.md)).
+- **Windows (direct):** SmartScreen may warn on the unsigned `.Setup.exe` — *More info* → *Run anyway*. The Store build (when live) will not need that step.
+- **Linux:** install the `.deb` / `.rpm`, or unpack the zip.
+
+Privacy & terms (for store listings): [Privacy](https://itracksy.github.io/itracksy/privacy.html) · [Terms](https://itracksy.github.io/itracksy/terms.html). Distribution details: [`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
 
 ## What's New 🎉
 
@@ -24,35 +43,6 @@ iTracksy is a powerful desktop application for tracking your activities and mana
 - **Time Analytics**: View detailed breakdowns of time spent on different applications, domains, and tasks
 - **Activity Classification**: Track your productivity goals with focus sessions and classify activities to improve insights
 - **Rule-Based Classification**: Customize how activities are categorized with a flexible rule system
-
-## Installation
-
-### Download
-
-Download the latest release for your platform from the [GitHub Releases page](https://github.com/itracksy/itracksy/releases).
-
-There is no separate marketing website. Privacy and terms for store listings live on GitHub Pages:
-
-- [Privacy Policy](https://itracksy.github.io/itracksy/privacy.html)
-- [Terms of Use](https://itracksy.github.io/itracksy/terms.html)
-
-macOS is distributed from GitHub Releases (Developer ID + notarization) with full tracking.
-Windows can ship via the Microsoft Store (MSIX) and/or direct Releases — see
-[`docs/STORE_PUBLISHING.md`](docs/STORE_PUBLISHING.md).
-
-### Windows Installation
-
-**Important**: The Windows executable is unsigned, which means Windows Defender/SmartScreen will show security warnings when you try to install or run the application. This is expected behavior for unsigned executables.
-
-When you see the "Windows protected your PC" dialog:
-1. Click **"More info"**
-2. Click **"Run anyway"** to proceed with installation
-
-This warning appears because the application hasn't been digitally signed with a code signing certificate. The application is safe to use - the warning is simply Windows being cautious about unsigned software.
-
-### macOS Installation
-
-The macOS version is properly signed and notarized, so you shouldn't see security warnings during installation.
 
 ## macOS Permissions
 

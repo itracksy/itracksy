@@ -131,25 +131,8 @@ if [ -d "./screenshots" ]; then
   echo ""
   echo "📈 Total screenshot count: $(find ./screenshots -name "*.png" | wc -l | tr -d ' ')"
 
-  # Move screenshots to itracksy-web/public
-  echo "🚚 Moving screenshots to ../itracksy-web/public/screenshots..."
-
-  # Create directory if it doesn't exist
-  mkdir -p "../itracksy-web/public/screenshots"
-
-  # Ensure the directory is empty before copying
-  rm -rf "../itracksy-web/public/screenshots/"*
-
-  # Copy all screenshots
-  cp -R ./screenshots/* "../itracksy-web/public/screenshots/"
-
-  # Check if copy was successful
-  if [ $? -eq 0 ]; then
-    echo "✅ Screenshots successfully moved to ../itracksy-web/public/screenshots/"
-    ls -la "../itracksy-web/public/screenshots"
-  else
-    echo "❌ Failed to move screenshots. Please check if ../itracksy-web/public directory exists."
-  fi
+  echo "📁 Screenshots stay in ./screenshots/ (use them in the README or GitHub releases)."
+  ls -la ./screenshots
 else
   echo "❌ Failed to generate screenshots. Please check the test output for errors."
 fi

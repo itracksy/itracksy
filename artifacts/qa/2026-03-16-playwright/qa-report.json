@@ -71,20 +71,20 @@
     }
   },
   "artifacts": {
-    "focusInitial": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/focus-initial.png",
-    "focusActive": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/focus-active.png",
-    "focusReview": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/focus-review.png",
-    "settings": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/settings.png",
-    "projects": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/projects.png",
-    "focusSmall": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-playwright/focus-small.png"
+    "focusInitial": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/focus-initial.png",
+    "focusActive": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/focus-active.png",
+    "focusReview": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/focus-review.png",
+    "settings": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/settings.png",
+    "projects": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/projects.png",
+    "focusSmall": "/path/to/itracksy/artifacts/qa/2026-03-16-playwright/focus-small.png"
   },
   "errors": {
     "pageErrors": [],
     "consoleErrors": [],
     "requestFailures": [],
     "stderr": [
-      "Main: Icon file does not exist at path /Users/owner/source/itracksy.com/itracksy/.vite/build/resources/icon_16x16.png",
-      "[tRPC] query utils.getAppVersion failed {\n  durationMs: 0,\n  type: 'query',\n  path: 'utils.getAppVersion',\n  userId: null,\n  error: TRPCError: User not authenticated\n      at /Users/owner/source/itracksy.com/itracksy/.vite/build/main-BPQGPIlN.js:36:58375\n      at callRecursive (/Users/owner/source/itracksy.com/itracksy/node_modules/@trpc/server/dist/index.js:453:38)\n      at next (/Users/owner/source/itracksy.com/itracksy/node_modules/@trpc/server/dist/index.js:462:32)\n      at /Users/owner/source/itracksy.com/itracksy/.vite/build/main-BPQGPIlN.js:36:58103\n      at callRecursive (/Users/owner/source/itracksy.com/itracksy/node_modules/@trpc/server/dist/index.js:453:38)\n      at resolve (/Users/owner/source/itracksy.com/itracksy/node_modules/@trpc/server/dist/index.js:483:30)\n      at Bl (/Users/owner/source/itracksy.com/itracksy/.vite/build/main-BPQGPIlN.js:1:2844)\n      at Yl (/Users/owner/source/itracksy.com/itracksy/.vite/build/main-BPQGPIlN.js:1:10326) {\n    code: 'UNAUTHORIZED',\n    [cause]: undefined\n  }\n}",
+      "Main: Icon file does not exist at path /path/to/itracksy/.vite/build/resources/icon_16x16.png",
+      "[tRPC] query utils.getAppVersion failed {\n  durationMs: 0,\n  type: 'query',\n  path: 'utils.getAppVersion',\n  userId: null,\n  error: TRPCError: User not authenticated\n      at /path/to/itracksy/.vite/build/main-BPQGPIlN.js:36:58375\n      at callRecursive (/path/to/itracksy/node_modules/@trpc/server/dist/index.js:453:38)\n      at next (/path/to/itracksy/node_modules/@trpc/server/dist/index.js:462:32)\n      at /path/to/itracksy/.vite/build/main-BPQGPIlN.js:36:58103\n      at callRecursive (/path/to/itracksy/node_modules/@trpc/server/dist/index.js:453:38)\n      at resolve (/path/to/itracksy/node_modules/@trpc/server/dist/index.js:483:30)\n      at Bl (/path/to/itracksy/.vite/build/main-BPQGPIlN.js:1:2844)\n      at Yl (/path/to/itracksy/.vite/build/main-BPQGPIlN.js:1:10326) {\n    code: 'UNAUTHORIZED',\n    [cause]: undefined\n  }\n}",
       "[70373:0316/093326.729689:ERROR:CONSOLE(1)] \"Request Autofill.enable failed. {\"code\":-32601,\"message\":\"'Autofill.enable' wasn't found\"}\", source: devtools://devtools/bundled/core/protocol_client/protocol_client.js (1)\n[70373:0316/093326.729729:ERROR:CONSOLE(1)] \"Request Autofill.setAddresses failed. {\"code\":-32601,\"message\":\"'Autofill.setAddresses' wasn't found\"}\", source: devtools://devtools/bundled/core/protocol_client/protocol_client.js (1)",
       "[70373:0316/093336.845178:ERROR:CONSOLE(1)] \"Request Autofill.enable failed. {\"code\":-32601,\"message\":\"'Autofill.enable' wasn't found\"}\", source: devtools://devtools/bundled/core/protocol_client/protocol_client.js (1)\n[70373:0316/093336.845247:ERROR:CONSOLE(1)] \"Request Autofill.setAddresses failed. {\"code\":-32601,\"message\":\"'Autofill.setAddresses' wasn't found\"}\", source: devtools://devtools/bundled/core/protocol_client/protocol_client.js (1)",
       "[startTracking] Screen recording permission required - tracking paused until granted {\n  errorStdout: 'get-windows requires the accessibility permission in “System Settings › Privacy & Security › Accessibility”.\\n',\n  willRetryIn: '60 seconds'\n}"

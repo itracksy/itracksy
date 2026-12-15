@@ -1,5 +1,5 @@
 {
-  "bundle": "/Users/owner/source/itracksy.com/itracksy/.vite/build/main.js",
+  "bundle": "/path/to/itracksy/.vite/build/main.js",
   "startedAt": "2026-03-16T08:59:59.710Z",
   "initial": {
     "state": {
@@ -18,7 +18,7 @@
     "trayTitle": "",
     "trayLabels": []
   },
-  "initialScreenshot": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-initial-fresh.png",
+  "initialScreenshot": "/path/to/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-initial-fresh.png",
   "running": {
     "state": {
       "systemState": {
@@ -50,7 +50,7 @@
       "Quit"
     ]
   },
-  "runningScreenshot": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-running-focus.png",
+  "runningScreenshot": "/path/to/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-running-focus.png",
   "paused": {
     "state": {
       "systemState": {
@@ -82,7 +82,7 @@
       "Quit"
     ]
   },
-  "pausedScreenshot": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-paused-focus.png",
+  "pausedScreenshot": "/path/to/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-paused-focus.png",
   "trayStopClick": {
     "ok": true
   },
@@ -103,7 +103,7 @@
     "trayTitle": "",
     "trayLabels": ["Show iTracksy", "Toggle Clock", "", "No Active Session", "", "Quit"]
   },
-  "afterStopScreenshot": "/Users/owner/source/itracksy.com/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-after-focus.png",
+  "afterStopScreenshot": "/path/to/itracksy/artifacts/qa/2026-03-16-shell-controls/stop-after-focus.png",
   "finishedAt": "2026-03-16T09:00:24.285Z",
   "assertions": {
     "trayStopInvoked": true,

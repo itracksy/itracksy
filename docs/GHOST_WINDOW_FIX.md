@@ -93,7 +93,7 @@ To verify the fix:
 
 ## Files Modified
 
-- [`src/main/windows/clock.ts`](file:///Users/owner/source/itracksy.com/itracksy/src/main/windows/clock.ts) - Added `setIgnoreMouseEvents()` calls to window management functions
+- [`src/main/windows/clock.ts`](../src/main/windows/clock.ts) - Added `setIgnoreMouseEvents()` calls to window management functions
 
 ## Related Issues
 
