@@ -1,6 +1,6 @@
-# iTracksy Screenshot Integration Guide for Web Developers
+# iTracksy Screenshot Integration Guide
 
-This technical guide explains how to integrate the automatically generated feature screenshots into the iTracksy landing page website.
+This technical guide explains how to use the automatically generated feature screenshots in the GitHub README and release materials. There is no separate marketing website.
 
 ## Screenshot Generation Technical Details
 
@@ -21,38 +21,36 @@ The screenshots are generated using Playwright testing framework, which:
 | Activity Classification | activity-classification.png | Full-page  | PNG    |
 | Rule Classification     | rule-classification.png     | Full-page  | PNG    |
 
-## Integration into Website
+## Integration into README / docs
 
 ### Directory Structure
 
-The screenshots are automatically copied to:
+Screenshots are generated into:
 
 ```
-../itracksy-web/public/screenshots/
+./screenshots/
 ```
 
-This makes them available via the URL path:
+Reference them from the README, for example:
 
-```
-/screenshots/[filename].png
+```markdown
+![Activity tracking](./screenshots/activity-tracking.png)
 ```
 
 ### Image Optimization
 
-Consider implementing the following optimizations:
+Optional local optimizations:
 
-1. Convert PNG files to WebP format for improved performance:
+1. Convert PNG files to WebP:
 
 ```bash
-# Using sharp or similar tool
-npx sharp --input "../itracksy-web/public/screenshots/*.png" --output "../itracksy-web/public/screenshots/" --format webp
+npx sharp --input "./screenshots/*.png" --output "./screenshots/" --format webp
 ```
 
-2. Create responsive image variants:
+2. Create smaller variants:
 
 ```bash
-# Create mobile variants at 480px width
-npx sharp --input "../itracksy-web/public/screenshots/*.png" --output "../itracksy-web/public/screenshots/mobile/" --resize 480
+npx sharp --input "./screenshots/*.png" --output "./screenshots/mobile/" --resize 480
 ```
 
 3. Use the HTML `<picture>` element for responsive images:
@@ -243,17 +241,15 @@ If screenshots don't appear or show outdated UI:
    ls -la screenshots/
    ```
 
-2. Verify the copy process was successful:
+2. Confirm the README / docs image paths resolve:
 
    ```bash
-   ls -la ../itracksy-web/public/screenshots/
+   ls -la ./screenshots/
    ```
 
-3. Clear browser cache or use incognito mode to test
+3. Preview the README on GitHub after push
 
-4. Check browser console for image loading errors
-
-## Best Practices for Landing Page Performance
+## Best Practices for screenshot assets
 
 1. Use WebP with PNG fallback
 2. Implement lazy loading for below-the-fold images
