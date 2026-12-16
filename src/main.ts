@@ -32,6 +32,9 @@ import { initializeSystemMonitor } from "./api/services/systemMonitor";
 import { refreshSessionShellControls } from "./main/session-shell-controls";
 import { createStartupPermissionChecker } from "./main/startup-permissions";
 import { initSentryMain } from "./helpers/sentry/init-main";
+import { initializeAutoUpdate } from "./main/auto-update";
+import { maybeShowWeeklySummary } from "./api/services/weeklySummary";
+import { isOnboardingCompleted, migrateLegacyOnboardingState } from "./api/services/onboarding";
 
 // Handle creating/removing shortcuts on Windows when installing/uninstalling.
 // IMPORTANT: This MUST be at the very top before any other code runs,
@@ -339,6 +342,9 @@ app.whenReady().then(async () => {
     logger.clearLogFile();
     await initializeDatabase();
 
+    // Squirrel (Windows) / ZIP (macOS) auto-update via update.electronjs.org
+    initializeAutoUpdate();
+
     // Initialize auto-start functionality
     initializeAutoStart();
 
@@ -351,7 +357,21 @@ app.whenReady().then(async () => {
     // Check and request permissions before starting tracking
     await checkAndRequestPermissions();
 
-    startTracking();
+    // Existing installs skip the new wizard; fresh installs wait for Start tracking
+    await migrateLegacyOnboardingState();
+    const onboardingDone = await isOnboardingCompleted();
+    if (onboardingDone) {
+      startTracking();
+    } else {
+      logger.info("[Startup] Waiting for onboarding before starting tracking");
+    }
+
+    // Weekly focus summary (once per week; respects settings opt-out)
+    setTimeout(() => {
+      maybeShowWeeklySummary().catch((error) => {
+        logger.error("[WeeklySummary] Startup check failed", { error });
+      });
+    }, 15_000);
   } catch (error) {
     logger.error("[app.whenReady] Failed to initialize database:", error);
   }

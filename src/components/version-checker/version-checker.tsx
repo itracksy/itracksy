@@ -5,6 +5,7 @@ import { DownloadIcon, ExternalLinkIcon, RefreshCwIcon } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { trpcClient } from "@/utils/trpc";
 import { GITHUB_RELEASES } from "@/config/app-urls";
+import { AnalyticsEvents, analytics } from "@/helpers/analytics";
 import path from "path";
 
 export interface VersionInfo {
@@ -276,6 +277,12 @@ export function VersionChecker({
   useEffect(() => {
     if (versionInfo?.hasUpdate && !updateToastShown.current) {
       updateToastShown.current = true;
+
+      analytics.track(AnalyticsEvents.UPDATE_AVAILABLE, {
+        source: "version_checker",
+        current_version: versionInfo.currentVersion,
+        latest_version: versionInfo.latestVersion,
+      });
 
       toast({
         title: "Update Available",

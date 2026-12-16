@@ -68,20 +68,18 @@ export default {
 
 ### Main Process Integration
 
+Wired in `src/main/auto-update.ts` and called from `src/main.ts` via `initializeAutoUpdate()`.
+
 ```typescript
-// src/main.ts
-import { updateElectronApp } from "update-electron-app";
+import { initializeAutoUpdate } from "./main/auto-update";
 
 app.whenReady().then(async () => {
-  // Initialize auto-update functionality
-  updateElectronApp({
-    logger: require("electron-log"),
-    updateInterval: "1 day", // Check for updates every 24 hours
-  });
-
+  initializeAutoUpdate(); // Squirrel (Windows) / ZIP (macOS); skipped for store + Linux
   // ... rest of app initialization
 });
 ```
+
+See `docs/AUTO_UPDATE_VERIFICATION.md` for the platform matrix and what was verified for issue #28.
 
 ## Features
 

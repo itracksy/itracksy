@@ -72,6 +72,8 @@ export interface NotificationPreferences {
   focusReminders: boolean;
   breakReminders: boolean;
   goalAchievements: boolean;
+  /** Weekly focus summary (duration only; no titles/URLs). Default true. */
+  weeklySummaryEnabled: boolean;
 }
 
 export interface FocusPreferences {
@@ -139,6 +141,7 @@ const DEFAULT_NOTIFICATION_PREFERENCES: NotificationPreferences = {
   focusReminders: true,
   breakReminders: true,
   goalAchievements: true,
+  weeklySummaryEnabled: true,
 };
 
 const DEFAULT_FOCUS_PREFERENCES: FocusPreferences = {
