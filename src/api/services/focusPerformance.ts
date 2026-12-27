@@ -1,3 +1,4 @@
+import { eachDayOfInterval, eachMonthOfInterval, eachWeekOfInterval, format } from "date-fns";
 import db from "../db";
 import { activities, timeEntries } from "../db/schema";
 import { gte, lte, and, eq, sql, type SQL } from "drizzle-orm";
@@ -26,26 +27,19 @@ export const getFocusPerformanceByPeriod = async (
   const endOfPeriod = new Date(endDate);
   endOfPeriod.setHours(23, 59, 59, 999);
 
-  // Get timezone offset in minutes
-  const timezoneOffset = new Date().getTimezoneOffset();
-
-  // Create date expressions based on period
+  // Convert each activity at its own local offset, including dates across a DST change.
+  const localTime = sql`${activities.timestamp} / 1000, 'unixepoch', 'localtime'`;
   let dateExpr: SQL<string>;
-  let dateFormat: string;
-
   switch (period) {
     case "daily":
-      dateExpr = sql`date(datetime(${activities.timestamp} / 1000 + ${-timezoneOffset * 60}, 'unixepoch'))`;
-      dateFormat = "YYYY-MM-DD";
+      dateExpr = sql`date(${localTime})`;
       break;
     case "weekly":
-      // Get start of week (Monday)
-      dateExpr = sql`date(datetime(${activities.timestamp} / 1000 + ${-timezoneOffset * 60}, 'unixepoch'), 'weekday 1', '-6 days')`;
-      dateFormat = "YYYY-MM-DD";
+      // Find the Sunday on or after this date, then step back to Monday.
+      dateExpr = sql`date(${localTime}, 'weekday 0', '-6 days')`;
       break;
     case "monthly":
-      dateExpr = sql`strftime('%Y-%m', datetime(${activities.timestamp} / 1000 + ${-timezoneOffset * 60}, 'unixepoch'))`;
-      dateFormat = "YYYY-MM";
+      dateExpr = sql`strftime('%Y-%m', ${localTime})`;
       break;
   }
 
@@ -110,39 +104,19 @@ const generateDateRange = (
   endDate: number,
   period: FocusPerformancePeriod
 ): string[] => {
-  const dates: string[] = [];
-  const start = new Date(startDate);
-  const end = new Date(endDate);
+  if (startDate > endDate) return [];
 
-  if (period === "daily") {
-    for (let d = new Date(start); d <= end; d.setDate(d.getDate() + 1)) {
-      dates.push(d.toISOString().split("T")[0]);
-    }
-  } else if (period === "weekly") {
-    // Get Monday of the week for start date
-    const startOfWeek = new Date(start);
-    startOfWeek.setDate(start.getDate() - start.getDay() + 1);
-
-    for (let d = new Date(startOfWeek); d <= end; d.setDate(d.getDate() + 7)) {
-      dates.push(d.toISOString().split("T")[0]);
-    }
-  } else if (period === "monthly") {
-    const startYear = start.getFullYear();
-    const startMonth = start.getMonth();
-    const endYear = end.getFullYear();
-    const endMonth = end.getMonth();
-
-    for (let year = startYear; year <= endYear; year++) {
-      const monthStart = year === startYear ? startMonth : 0;
-      const monthEnd = year === endYear ? endMonth : 11;
-
-      for (let month = monthStart; month <= monthEnd; month++) {
-        dates.push(`${year}-${(month + 1).toString().padStart(2, "0")}`);
-      }
-    }
+  const interval = { start: startDate, end: endDate };
+  switch (period) {
+    case "daily":
+      return eachDayOfInterval(interval).map((day) => format(day, "yyyy-MM-dd"));
+    case "weekly":
+      return eachWeekOfInterval(interval, { weekStartsOn: 1 }).map((day) =>
+        format(day, "yyyy-MM-dd")
+      );
+    case "monthly":
+      return eachMonthOfInterval(interval).map((month) => format(month, "yyyy-MM"));
   }
-
-  return dates;
 };
 
 // Fill missing dates with zero values

@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import db from "../db";
 import { activities } from "../db/schema";
 import { gte, lte, and, eq, sql } from "drizzle-orm";
@@ -27,52 +28,22 @@ const calculateLevel = (focusHours: number): 0 | 1 | 2 | 3 | 4 => {
   return 4; // Very dark: 6+ hours
 };
 
-// Calculate streaks from daily data
-const calculateStreaks = (days: DailyActivityData[]): { longest: number; current: number } => {
-  let longestStreak = 0;
-  let currentStreak = 0;
-  let tempStreak = 0;
-
-  // Sort by date descending to calculate current streak
-  const sortedDays = [...days].sort((a, b) => b.date.localeCompare(a.date));
-
-  // Calculate current streak (consecutive days from today with activity)
-  const today = new Date().toISOString().split("T")[0];
-  for (const day of sortedDays) {
+// The heatmap includes every local day in order, through today.
+const calculateStreaks = (
+  days: readonly DailyActivityData[]
+): { longest: number; current: number } => {
+  let longest = 0;
+  let current = 0;
+  for (const [index, day] of days.entries()) {
     if (day.focusHours > 0) {
-      const dayDate = new Date(day.date);
-      const expectedDate = new Date(today);
-      expectedDate.setDate(expectedDate.getDate() - currentStreak);
-
-      if (day.date === expectedDate.toISOString().split("T")[0]) {
-        currentStreak++;
-      } else if (currentStreak === 0) {
-        // Allow for today not having activity yet
-        const yesterday = new Date(today);
-        yesterday.setDate(yesterday.getDate() - 1);
-        if (day.date === yesterday.toISOString().split("T")[0]) {
-          currentStreak++;
-        }
-      } else {
-        break;
-      }
-    } else if (currentStreak > 0) {
-      break;
+      current++;
+      longest = Math.max(longest, current);
+    } else if (index < days.length - 1) {
+      // A gap breaks the streak only after the day ends.
+      current = 0;
     }
   }
-
-  // Calculate longest streak
-  const sortedAsc = [...days].sort((a, b) => a.date.localeCompare(b.date));
-  for (const day of sortedAsc) {
-    if (day.focusHours > 0) {
-      tempStreak++;
-      longestStreak = Math.max(longestStreak, tempStreak);
-    } else {
-      tempStreak = 0;
-    }
-  }
-
-  return { longest: longestStreak, current: currentStreak };
+  return { longest, current };
 };
 
 export const getActivityHeatmapData = async (
@@ -87,11 +58,7 @@ export const getActivityHeatmapData = async (
   startDate.setMonth(startDate.getMonth() - months);
   startDate.setHours(0, 0, 0, 0);
 
-  // Get timezone offset
-  const timezoneOffset = new Date().getTimezoneOffset();
-
-  // Query daily aggregates
-  const dateExpr = sql`date(datetime(${activities.timestamp} / 1000 + ${-timezoneOffset * 60}, 'unixepoch'))`;
+  const dateExpr = sql<string>`date(${activities.timestamp} / 1000, 'unixepoch', 'localtime')`;
 
   const dailyData = await db
     .select({
@@ -116,7 +83,7 @@ export const getActivityHeatmapData = async (
   // Initialize all days with zero values
   const currentDate = new Date(startDate);
   while (currentDate <= endDate) {
-    const dateStr = currentDate.toISOString().split("T")[0];
+    const dateStr = format(currentDate, "yyyy-MM-dd");
     daysMap.set(dateStr, {
       date: dateStr,
       focusHours: 0,

@@ -1,3 +1,4 @@
+import { format, parseISO } from "date-fns";
 import { useQuery } from "@tanstack/react-query";
 import { trpcClient } from "@/utils/trpc";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -63,7 +64,7 @@ export function ActivityHeatmap() {
       const week: (DailyActivityData | null)[] = [];
 
       for (let day = 0; day < 7; day++) {
-        const dateStr = currentDate.toISOString().split("T")[0];
+        const dateStr = format(currentDate, "yyyy-MM-dd");
         const dayData = dayMap.get(dateStr);
 
         // Only include dates up to today
@@ -94,7 +95,7 @@ export function ActivityHeatmap() {
   }, [data, months]);
 
   const formatDate = (dateStr: string) => {
-    const date = new Date(dateStr);
+    const date = parseISO(dateStr);
     return date.toLocaleDateString("en-US", {
       weekday: "short",
       month: "short",

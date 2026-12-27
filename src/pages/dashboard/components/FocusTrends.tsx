@@ -5,6 +5,7 @@
  * Reveals long-term patterns and trajectory.
  */
 
+import { parseISO } from "date-fns";
 import { useMemo } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { trpcClient } from "@/utils/trpc";
@@ -58,7 +59,7 @@ export function FocusTrends({ timeRange, boardId }: FocusTrendsProps) {
       const movingAvg = slice.reduce((sum, d) => sum + d.totalFocusTime, 0) / slice.length;
 
       return {
-        date: new Date(day.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
+        date: parseISO(day.date).toLocaleDateString("en-US", { month: "short", day: "numeric" }),
         focusMinutes: Math.round(day.totalFocusTime / 60),
         movingAvg: Math.round(movingAvg / 60),
         productivity: day.productivityPercentage,
