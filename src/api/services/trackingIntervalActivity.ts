@@ -3,7 +3,11 @@ import { upsertActivity } from "./activities";
 import { TRACKING_INTERVAL } from "../../config/tracking";
 import { extractDomainWindows, urlContainsDomain } from "../../utils/url";
 import { logger } from "../../helpers/logger";
-import { getCurrentUserIdLocalStorage } from "./userSettings";
+import {
+  checkAccessibilityPermission,
+  checkScreenRecordingPermission,
+  getCurrentUserIdLocalStorage,
+} from "./userSettings";
 import {
   createTimeEntry,
   getActiveTimeEntry,
@@ -325,8 +329,10 @@ export const startTracking = async (): Promise<void> => {
       const getWindows = await import("get-windows");
 
       const result = await getWindows.activeWindow({
-        accessibilityPermission: true,
-        screenRecordingPermission: true,
+        // Without a permission, still record the app and the time: only its title or
+        // website is missing. Asking for one that was not granted records nothing at all.
+        accessibilityPermission: checkAccessibilityPermission(),
+        screenRecordingPermission: checkScreenRecordingPermission(),
       });
 
       if (!result) {

@@ -101,7 +101,7 @@ const packagerConfig: ForgePackagerOptions = {
 };
 
 // Configure macOS Developer ID signing + notarization (direct GitHub Releases)
-if (process.platform === "darwin") {
+if (process.platform === "darwin" && !process.env.ITRACKSY_SKIP_SIGNING) {
   const entitlementsPath = path.join(__dirname, "entitlements.plist");
   const appleSigningIdentity =
     process.env.APPLE_SIGNING_IDENTITY && process.env.APPLE_SIGNING_IDENTITY.trim().length > 0

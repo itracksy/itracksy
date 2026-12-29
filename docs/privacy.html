@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -24,7 +24,12 @@
       }
       body {
         margin: 0;
-        font-family: ui-sans-serif, system-ui, -apple-system, Segoe UI, sans-serif;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          sans-serif;
         background: var(--bg);
         color: var(--fg);
         line-height: 1.55;
@@ -67,12 +72,12 @@
   <body>
     <main>
       <h1>iTracksy Privacy Policy</h1>
-      <p class="muted">Last updated: 2026-03-16</p>
+      <p class="muted">Last updated: 2026-12-30</p>
 
       <div class="card">
         <p>
-          iTracksy is a desktop productivity app that tracks time and active window activity on
-          your computer. This policy describes what the app does with data. It is not legal advice.
+          iTracksy is a desktop productivity app that tracks time and active window activity on your
+          computer. This policy describes what the app does with data. It is not legal advice.
         </p>
 
         <h2>Data stored on your device</h2>
@@ -86,34 +91,28 @@
         <h2>Permissions (macOS)</h2>
         <p>
           On macOS, automatic activity tracking may request Accessibility and Screen Recording
-          permissions so the app can read the active window title and, when available, browser
-          URLs. These permissions are granted by you in System Settings and can be revoked at any
-          time.
+          permissions so the app can read the active window title and, when available, browser URLs.
+          These permissions are granted by you in System Settings and can be revoked at any time.
         </p>
 
-        <h2>Optional analytics and diagnostics</h2>
+        <h2>What can leave your device</h2>
         <ul>
           <li>
-            <strong>PostHog</strong> may receive anonymous product usage events (for example app
-            opened, tracking started/paused, session completed with duration and category counts
-            only, report viewed, focus session started/completed, and settings toggles). Events
-            include app version, OS/platform, and distribution channel. They do not include window
-            titles, URLs, or other tracked activity content.
+            <strong>Usage data, only if you say yes.</strong> iTracksy asks once. After a yes it
+            sends PostHog a random ID, the app version, your operating system, the download type and
+            which features you use, with numbers such as how long a focus session lasted. It sends
+            no app names, window titles, websites, project names or error messages. We ask PostHog
+            not to store your IP address or look up your location.
           </li>
           <li>
-            <strong>Sentry</strong> may receive crash and error reports in production builds (or in
-            development when explicitly enabled). Reports are scrubbed so window titles, URLs, and
-            similar activity data are not sent.
-          </li>
-          <li>
-            <strong>Axiom</strong> may receive application error and diagnostic logs in production
-            builds when configured.
+            <strong>Crash reports, on until you switch them off.</strong> Sentry receives error
+            details with the app version and basic system information. Web addresses, file paths and
+            window titles are removed first.
           </li>
         </ul>
         <p>
-          Time-tracking content (window titles, URLs, project notes) is intended to stay on your
-          device. Crash reports and usage analytics are limited to operational/product signals—not
-          a full export of your activity history.
+          You can change both at any time in Settings, under System, in the Privacy section.
+          Versions up to 1.0.294 sent usage data without asking.
         </p>
 
         <h2>What we do not do</h2>

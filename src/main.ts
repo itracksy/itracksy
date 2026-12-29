@@ -33,6 +33,7 @@ import { refreshSessionShellControls } from "./main/session-shell-controls";
 import { createStartupPermissionChecker } from "./main/startup-permissions";
 import { initSentryMain } from "./helpers/sentry/init-main";
 import { initializeAutoUpdate } from "./main/auto-update";
+import { readPrivacySettings } from "./main/privacy-settings";
 import { maybeShowWeeklySummary } from "./api/services/weeklySummary";
 import { isOnboardingCompleted, migrateLegacyOnboardingState } from "./api/services/onboarding";
 
@@ -403,18 +404,12 @@ app.whenReady().then(async () => {
     });
   });
 
-  // Filter and block specific PostHog requests that are not needed
+  // Second lock on usage data: whatever the window tries, including retries of earlier
+  // events, nothing reaches PostHog while the answer is not yes.
   session.defaultSession.webRequest.onBeforeRequest(
-    {
-      urls: [
-        "https://*.posthog.com/static/surveys.js*",
-        "https://*.posthog.com/static/toolbar.js*",
-        "https://*.posthog.com/static/recorder.js*",
-      ],
-    },
-    (details, callback) => {
-      // Block these specific requests
-      callback({ cancel: true });
+    { urls: ["https://*.posthog.com/*"] },
+    (_details, callback) => {
+      callback({ cancel: readPrivacySettings().usageAnalytics !== true });
     }
   );
 });

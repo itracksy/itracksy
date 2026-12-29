@@ -77,7 +77,7 @@ npm run mac-build
 | `APPLE_ID` | Apple ID email for notarytool |
 | `APPLE_ID_PASSWORD` | App-specific password for notarytool |
 | `APPLE_TEAM_ID` | 10-character Team ID |
-| `VITE_*` | Existing analytics/logging build env (Axiom / PostHog) |
+| `VITE_*` | Existing analytics/logging build env (PostHog) |
 
 Never commit certificates, profiles, or passwords.
 

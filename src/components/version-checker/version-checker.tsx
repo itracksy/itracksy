@@ -234,6 +234,9 @@ export function VersionChecker({
     queryFn: () => trpcClient.utils.checkForUpdates.query(),
     enabled: autoCheck && !!currentVersion, // Only run if autoCheck is true and we have the current version
     staleTime: cacheDuration, // Consider data fresh for the cacheDuration
+    // The app can stay open in the tray for weeks, so look again every day.
+    refetchInterval: 24 * 60 * 60 * 1000,
+    refetchIntervalInBackground: true,
     refetchOnWindowFocus: false, // Don't refetch when window gains focus
     refetchOnMount: false, // Don't refetch when component mounts
     refetchOnReconnect: false, // Don't refetch when reconnecting

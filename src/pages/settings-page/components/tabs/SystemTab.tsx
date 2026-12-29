@@ -5,6 +5,7 @@ import { Card, CardHeader, CardTitle, CardDescription, CardContent } from "@/com
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Button } from "@/components/ui/button";
+import { PrivacyCard } from "@/components/privacy/PrivacyCard";
 import { Settings, Shield, RefreshCw, AlertTriangle } from "lucide-react";
 
 export function SystemTab() {
@@ -308,6 +309,8 @@ export function SystemTab() {
             )}
         </CardContent>
       </Card>
+
+      <PrivacyCard />
 
       {isDevelopment && (
         <Card>

@@ -152,9 +152,6 @@ APPLE_ID_PASSWORD          # App-specific password
 APPLE_TEAM_ID             # Team ID
 
 # Application Environment
-VITE_AXIOM_TOKEN          # Axiom logging token
-VITE_AXIOM_ORG_ID         # Axiom organization ID
-VITE_AXIOM_DATASET        # Axiom dataset name
 VITE_PUBLIC_POSTHOG_KEY   # PostHog analytics key
 VITE_PUBLIC_POSTHOG_HOST  # PostHog host URL
 ```

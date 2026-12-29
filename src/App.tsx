@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useTranslation } from "react-i18next";
-import posthog from "posthog-js";
 
 // Import global CSS for Tailwind
 import "./styles/global.css";
@@ -14,61 +13,19 @@ import { RouterProvider } from "@tanstack/react-router";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { useAuth } from "./hooks/useAuth";
-import { getConfig } from "./config/env";
 import { useAppearancePreferences } from "./hooks/useAppearancePreferences";
 import { VersionChecker } from "./components/version-checker/version-checker";
 import { OnboardingWizard } from "./components/onboarding/OnboardingWizard";
 
-import { getAppVersion } from "./helpers/version";
 import { initSentryRenderer } from "./helpers/sentry/init-renderer";
-import { AnalyticsEvents, analytics, registerAnalyticsSuperProperties } from "./helpers/analytics";
+import { analytics } from "./helpers/analytics";
+import { UsageDataPrompt } from "./components/privacy/UsageDataPrompt";
 
 initSentryRenderer();
 
 if (typeof window !== "undefined") {
   window.__ITRACKSY_ROUTER__ = router;
 }
-
-// Initialize PostHog with enhanced CSP compatibility
-posthog.init(getConfig("posthogKey"), {
-  api_host: getConfig("posthogHost"),
-  capture_pageview: false, // Disable automatic page views - we handle this in the router
-  bootstrap: {
-    isIdentifiedID: true,
-  },
-  property_blacklist: ["$password", "password", "secret"],
-  // Disable features that might cause CSP issues
-  disable_session_recording: true,
-
-  disable_surveys: true, // Explicitly disable surveys
-  autocapture: false,
-  capture_pageleave: false,
-  debug: process.env.NODE_ENV === "development",
-  loaded: (ph) => {
-    // Disable additional features that might attempt to inject scripts
-    if (ph.config) {
-      ph.config.disable_session_recording = true;
-
-      ph.config.disable_surveys = true; // Explicitly disable surveys in config
-      ph.config.autocapture = false;
-    }
-  },
-});
-
-// Fetch version, register super properties, then emit app_opened
-(async () => {
-  try {
-    const appVersion = await getAppVersion();
-    console.log(`App Version: ${appVersion}`);
-    registerAnalyticsSuperProperties(appVersion);
-    analytics.track(AnalyticsEvents.APP_OPENED);
-  } catch (error) {
-    console.error("Failed to get app version:", error);
-    // Still register what we can so events are not version-less
-    registerAnalyticsSuperProperties("unknown");
-    analytics.track(AnalyticsEvents.APP_OPENED);
-  }
-})();
 
 // Bridge main-process analytics events into PostHog
 if (typeof window !== "undefined" && window.electronAnalytics?.onCapture) {
@@ -118,6 +75,7 @@ function AuthenticatedApp() {
     <>
       <VersionChecker autoCheck={true} cacheDuration={60 * 60 * 1000} />
       <OnboardingWizard />
+      <UsageDataPrompt />
       <RouterProvider router={router} />
     </>
   );
@@ -125,15 +83,6 @@ function AuthenticatedApp() {
 
 function App() {
   const { user, loading } = useAuth();
-
-  useEffect(() => {
-    // Identify user when available
-    if (user) {
-      posthog.identify(user.id, {
-        app_platform: "electron",
-      });
-    }
-  }, [user]);
 
   if (loading) {
     return (

@@ -1,5 +1,6 @@
-import posthog from "posthog-js";
+import posthog, { type CaptureResult } from "posthog-js";
 import { getDistributionChannel } from "../config/distribution";
+import { config } from "../config/env";
 
 /** Product analytics event names (PostHog). */
 export const AnalyticsEvents = {
@@ -18,38 +19,137 @@ export const AnalyticsEvents = {
   WEEKLY_SUMMARY_SHOWN: "weekly_summary_shown",
   UPDATE_AVAILABLE: "update_available",
   UPDATE_INSTALLED: "update_installed",
+  NAVIGATION_ERROR: "navigation_error",
+  PAGE_VIEW: "$pageview",
 } as const;
 
-export type AnalyticsEventName = (typeof AnalyticsEvents)[keyof typeof AnalyticsEvents];
+/**
+ * Everything an event may carry. Anything else is dropped, including what posthog-js adds by
+ * itself: its page address holds the install folder, which can hold the person's name.
+ */
+const ALLOWED_PROPERTIES = new Set([
+  // Needed by PostHog. The ID is random.
+  "token",
+  "distinct_id",
+  "$insert_id",
+  "$time",
+  "$lib",
+  "$lib_version",
+  "$process_person_profile",
+  // About the app
+  "app_platform",
+  "app_version",
+  "os",
+  "platform",
+  "distribution",
+  "environment",
+  // About the feature used
+  "activity_count",
+  "category_counts",
+  "current_version",
+  "duration_seconds",
+  "focus_seconds",
+  "is_focus_mode",
+  "latest_version",
+  "rating_counts",
+  "report_type",
+  "setting_keys",
+  "source",
+  "target_duration_seconds",
+  "time_range",
+  "view_name",
+  "week_key",
+]);
 
-function hasOptedOut(): boolean {
+const ALLOWED_EVENTS = new Set<string>(Object.values(AnalyticsEvents));
+
+let enabled = false;
+let started = false;
+
+/** Last step before an event leaves the app. */
+export function sanitizeEvent(event: CaptureResult | null): CaptureResult | null {
+  if (!enabled || !event || !ALLOWED_EVENTS.has(event.event)) {
+    return null;
+  }
+  const properties: CaptureResult["properties"] = { $geoip_disable: true };
+  for (const [key, value] of Object.entries(event.properties)) {
+    if (ALLOWED_PROPERTIES.has(key)) {
+      properties[key] = value;
+    }
+  }
+  return { uuid: event.uuid, event: event.event, timestamp: event.timestamp, properties };
+}
+
+/** Screen name only: IDs and search terms stay out. */
+export function viewName(pathname: string): string {
+  return pathname.split("/").filter(Boolean)[0] ?? "home";
+}
+
+function osName(): string {
+  const platform = typeof navigator === "undefined" ? "" : navigator.platform;
+  if (/Mac/i.test(platform)) return "darwin";
+  if (/Win/i.test(platform)) return "win32";
+  if (/Linux/i.test(platform)) return "linux";
+  return "unknown";
+}
+
+/** Call only after the person said yes. */
+export function startAnalytics({ userId, appVersion }: { userId: string; appVersion: string }) {
+  const { posthogKey, posthogHost } = config;
+  if (enabled || !posthogKey || !posthogHost) {
+    return;
+  }
+  enabled = true;
+
   try {
-    return typeof posthog.has_opted_out_capturing === "function"
-      ? posthog.has_opted_out_capturing()
-      : false;
-  } catch {
-    return false;
+    if (started) {
+      posthog.opt_in_capturing({ captureEventName: false });
+    } else {
+      posthog.init(posthogKey, {
+        api_host: posthogHost,
+        bootstrap: { distinctID: userId, isIdentifiedID: true },
+        before_send: sanitizeEvent,
+        opt_out_capturing_by_default: false,
+        autocapture: false,
+        capture_pageview: false,
+        capture_pageleave: false,
+        capture_performance: false,
+        disable_session_recording: true,
+        disable_surveys: true,
+        disable_external_dependency_loading: true,
+        advanced_disable_flags: true,
+      });
+      posthog.opt_in_capturing({ captureEventName: false });
+      started = true;
+    }
+    const os = osName();
+    posthog.register({
+      app_platform: "electron",
+      app_version: appVersion,
+      os,
+      platform: os,
+      distribution: getDistributionChannel(),
+      environment: process.env.NODE_ENV || "production",
+    });
+  } catch (error) {
+    enabled = false;
+    console.error("Analytics failed to start:", error);
+    return;
+  }
+  analytics.track(AnalyticsEvents.APP_OPENED);
+}
+
+export function stopAnalytics(): void {
+  enabled = false;
+  if (started) {
+    posthog.opt_out_capturing();
   }
 }
 
-/**
- * Safe analytics interface that gracefully handles any PostHog errors
- * and respects PostHog opt-out.
- */
+/** Does nothing until startAnalytics has run. */
 export const analytics = {
-  identify: (userId: string, properties?: Record<string, unknown>): void => {
-    if (hasOptedOut()) {
-      return;
-    }
-    try {
-      posthog.identify(userId, properties);
-    } catch (error) {
-      console.error("Analytics identify error:", error);
-    }
-  },
-
   track: (eventName: string, properties?: Record<string, unknown>): void => {
-    if (hasOptedOut()) {
+    if (!enabled) {
       return;
     }
     try {
@@ -59,61 +159,7 @@ export const analytics = {
     }
   },
 
-  pageView: (path: string, properties?: Record<string, unknown>): void => {
-    if (hasOptedOut()) {
-      return;
-    }
-    try {
-      posthog.capture("$pageview", {
-        $current_url: path,
-        view_name: path.split("/").pop() || "home",
-        ...properties,
-      });
-    } catch (error) {
-      console.error(`Analytics pageView error for path "${path}":`, error);
-    }
-  },
-
-  updateUserProperties: (properties: Record<string, unknown>): void => {
-    if (hasOptedOut()) {
-      return;
-    }
-    try {
-      posthog.people.set(properties);
-    } catch (error) {
-      console.error("Analytics updateUserProperties error:", error);
-    }
-  },
-
-  registerGlobalProperties: (properties: Record<string, unknown>): void => {
-    try {
-      posthog.register(properties);
-    } catch (error) {
-      console.error("Analytics registerGlobalProperties error:", error);
-    }
+  pageView: (pathname: string): void => {
+    analytics.track(AnalyticsEvents.PAGE_VIEW, { view_name: viewName(pathname) });
   },
 };
-
-/**
- * Register super properties that must ride on every event
- * (app_version, os/platform, distribution).
- */
-export function registerAnalyticsSuperProperties(appVersion: string): void {
-  const platform =
-    typeof navigator !== "undefined" && /Mac/i.test(navigator.platform)
-      ? "darwin"
-      : typeof navigator !== "undefined" && /Win/i.test(navigator.platform)
-        ? "win32"
-        : typeof navigator !== "undefined" && /Linux/i.test(navigator.platform)
-          ? "linux"
-          : process.platform || "unknown";
-
-  analytics.registerGlobalProperties({
-    app_platform: "electron",
-    app_version: appVersion,
-    os: platform,
-    platform,
-    distribution: getDistributionChannel(),
-    environment: process.env.NODE_ENV || "production",
-  });
-}

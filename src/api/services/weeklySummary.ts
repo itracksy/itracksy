@@ -1,3 +1,4 @@
+import { format } from "date-fns";
 import { Notification, app } from "electron";
 import { getCurrentUserIdLocalStorage, getUserPreferences } from "./userSettings";
 import { getFocusPerformanceByPeriod } from "./focusPerformance";
@@ -18,8 +19,7 @@ function startOfWeekMonday(d: Date): Date {
 }
 
 function weekKey(d: Date): string {
-  const monday = startOfWeekMonday(d);
-  return monday.toISOString().slice(0, 10);
+  return format(startOfWeekMonday(d), "yyyy-MM-dd");
 }
 
 function formatFocusHours(totalSeconds: number): string {

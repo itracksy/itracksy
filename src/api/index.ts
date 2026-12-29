@@ -13,6 +13,7 @@ import { autoStartRouter } from "./routers/autoStart";
 import { windowRouter } from "./routers/window";
 import { systemStateRouter } from "./routers/systemState";
 import { onboardingRouter } from "./routers/onboarding";
+import { privacyRouter } from "./routers/privacy";
 
 // Create the root router
 export const router = t.router({
@@ -30,6 +31,7 @@ export const router = t.router({
   window: windowRouter,
   systemState: systemStateRouter,
   onboarding: onboardingRouter,
+  privacy: privacyRouter,
 });
 
 // Export type router type signature

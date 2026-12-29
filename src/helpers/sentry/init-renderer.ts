@@ -5,8 +5,8 @@ import { scrubBreadcrumb, scrubEvent } from "./privacy";
 let initialized = false;
 
 /**
- * Renderer Sentry init. Events are forwarded through the main process;
- * DSN/release/environment are configured there.
+ * Renderer Sentry init. Events go through the main process, which holds the DSN
+ * and stops them when crash reports are switched off.
  * Off in Vite/dev unless VITE_SENTRY_ENABLE_DEV / SENTRY_ENABLE_DEV is set.
  */
 export function initSentryRenderer(): void {
@@ -14,23 +14,22 @@ export function initSentryRenderer(): void {
     return;
   }
 
-  const isDev = process.env.NODE_ENV === "development";
-
-  if (isDev && !isSentryDevForceEnabled()) {
+  if (process.env.NODE_ENV === "development" && !isSentryDevForceEnabled()) {
     return;
   }
 
-  Sentry.init({
-    // Keep tracing light; no session replay (privacy + cost).
-    tracesSampleRate: 0.1,
-    beforeSend(event) {
-      return scrubEvent(event as never) as typeof event;
-    },
-    beforeBreadcrumb(breadcrumb) {
-      const scrubbed = scrubBreadcrumb(breadcrumb as never);
-      return scrubbed as typeof breadcrumb;
-    },
-  });
-
-  initialized = true;
+  try {
+    Sentry.init({
+      sendDefaultPii: false,
+      beforeSend(event) {
+        return scrubEvent(event as never) as typeof event;
+      },
+      beforeBreadcrumb(breadcrumb) {
+        return scrubBreadcrumb(breadcrumb as never) as typeof breadcrumb;
+      },
+    });
+    initialized = true;
+  } catch (error) {
+    console.error("[Sentry] Crash reporting is off: it failed to start", error);
+  }
 }

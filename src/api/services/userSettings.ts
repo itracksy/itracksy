@@ -31,7 +31,6 @@ export function checkAccessibilityPermission(): boolean {
 
   try {
     const hasPermission = systemPreferences.isTrustedAccessibilityClient(false);
-    console.log("Accessibility Permission:", hasPermission);
     return hasPermission;
   } catch (error) {
     logger.error("[checkAccessibilityPermission] Error checking permission", { error });

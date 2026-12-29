@@ -1,5 +1,4 @@
 import { app } from "electron";
-import type { Client } from "@axiomhq/axiom-node";
 import { v4 as uuidv4 } from "uuid";
 import * as fs from "fs";
 import * as path from "path";
@@ -15,22 +14,18 @@ const LOG_CONFIG = {
   development: {
     console: [LogLevel.DEBUG, LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR, LogLevel.FATAL],
     file: [LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR, LogLevel.FATAL],
-    axiom: [LogLevel.ERROR, LogLevel.FATAL],
   },
   production: {
     console: [LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR, LogLevel.FATAL],
     file: [LogLevel.DEBUG, LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR, LogLevel.FATAL],
-    axiom: [LogLevel.INFO, LogLevel.WARN, LogLevel.ERROR, LogLevel.FATAL],
   },
 };
 
 export class ServerLogger {
   private logPath: string;
-  private axiomClient: Client | null = null;
   private userId: string | null = null;
   private sessionId: string;
   private environment: "development" | "production";
-  private config: { axiomToken?: string; axiomOrgId?: string; axiomDataset?: string } = {};
 
   constructor() {
     this.environment = process.env.NODE_ENV === "production" ? "production" : "development";
@@ -38,30 +33,6 @@ export class ServerLogger {
     const userDataPath = app?.getPath("userData") ?? "";
     this.logPath = path.join(userDataPath, "logs.txt");
     console.log("Log path:", this.logPath);
-
-    // Only load config and initialize Axiom client in production
-    if (this.environment === "production") {
-      this.initializeProduction();
-    }
-  }
-
-  private async initializeProduction() {
-    try {
-      // Dynamic import of config to avoid loading it in development
-      const { config } = await import("../../config/env");
-      this.config = config;
-
-      // Initialize Axiom client if tokens are available
-      if (config.axiomToken && config.axiomOrgId) {
-        const { Client } = await import("@axiomhq/axiom-node");
-        this.axiomClient = new Client({
-          token: config.axiomToken,
-          orgId: config.axiomOrgId,
-        });
-      }
-    } catch (error) {
-      console.error("Failed to initialize production logger:", error);
-    }
   }
 
   setUserInformation({ userId, sessionId }: { userId: string; sessionId: string }) {
@@ -87,28 +58,7 @@ export class ServerLogger {
     }
   }
 
-  private async logToAxiom(level: LogLevel, message: string, ...args: LogArg[]) {
-    if (!this.axiomClient || this.environment !== "production") return;
-
-    try {
-      this.axiomClient.ingestEvents(this.config.axiomDataset || "default", [
-        {
-          timestamp: new Date(),
-          level,
-          message,
-          sessionId: this.sessionId,
-          userId: this.userId,
-          appversion: app.getVersion(),
-          platform: process.platform,
-          args,
-        },
-      ]);
-    } catch (error) {
-      console.error("Failed to send log to Axiom:", error);
-    }
-  }
-
-  private shouldLog(level: LogLevel, target: "console" | "file" | "axiom"): boolean {
+  private shouldLog(level: LogLevel, target: "console" | "file"): boolean {
     const config = LOG_CONFIG[this.environment];
     return config[target].includes(level);
   }
@@ -116,9 +66,6 @@ export class ServerLogger {
   debug(message: string, ...args: LogArg[]) {
     if (this.shouldLog(LogLevel.DEBUG, "file")) {
       this.logToFile(LogLevel.DEBUG, message, ...args);
-    }
-    if (this.shouldLog(LogLevel.DEBUG, "axiom")) {
-      this.logToAxiom(LogLevel.DEBUG, message, ...args);
     }
     if (this.shouldLog(LogLevel.DEBUG, "console")) {
       console.debug(message, ...args);
@@ -129,9 +76,6 @@ export class ServerLogger {
     if (this.shouldLog(LogLevel.INFO, "file")) {
       this.logToFile(LogLevel.INFO, message, ...args);
     }
-    if (this.shouldLog(LogLevel.INFO, "axiom")) {
-      this.logToAxiom(LogLevel.INFO, message, ...args);
-    }
     if (this.shouldLog(LogLevel.INFO, "console")) {
       console.info(message, ...args);
     }
@@ -140,9 +84,6 @@ export class ServerLogger {
   warn(message: string, ...args: LogArg[]) {
     if (this.shouldLog(LogLevel.WARN, "file")) {
       this.logToFile(LogLevel.WARN, message, ...args);
-    }
-    if (this.shouldLog(LogLevel.WARN, "axiom")) {
-      this.logToAxiom(LogLevel.WARN, message, ...args);
     }
     if (this.shouldLog(LogLevel.WARN, "console")) {
       console.warn(message, ...args);
@@ -153,9 +94,6 @@ export class ServerLogger {
     if (this.shouldLog(LogLevel.ERROR, "file")) {
       this.logToFile(LogLevel.ERROR, message, ...args);
     }
-    if (this.shouldLog(LogLevel.ERROR, "axiom")) {
-      this.logToAxiom(LogLevel.ERROR, message, ...args);
-    }
     if (this.shouldLog(LogLevel.ERROR, "console")) {
       console.error(message, ...args);
     }
@@ -164,9 +102,6 @@ export class ServerLogger {
   fatal(message: string, ...args: LogArg[]) {
     if (this.shouldLog(LogLevel.FATAL, "file")) {
       this.logToFile(LogLevel.FATAL, message, ...args);
-    }
-    if (this.shouldLog(LogLevel.FATAL, "axiom")) {
-      this.logToAxiom(LogLevel.FATAL, message, ...args);
     }
     if (this.shouldLog(LogLevel.FATAL, "console")) {
       console.error("FATAL:", message, ...args);

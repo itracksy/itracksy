@@ -101,7 +101,7 @@ Located in `src/types/`:
 - `projects.ts` - Board, column, and item types
 
 ### Logger
-- **Server logger**: `src/helpers/logger/server-logger.ts` - Logs to file and Axiom (production)
+- **Server logger**: `src/helpers/logger/server-logger.ts` - Logs to a file on the device
 - Use `logger.debug/info/warn/error` instead of `console.log`
 
 ## Code Style Requirements

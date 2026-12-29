@@ -1,0 +1,46 @@
+name: Check
+
+on:
+  push:
+    branches: [main, "fix/**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run type-check
+      - run: npm run lint
+      - run: npm test
+
+  packaged-app-opens:
+    strategy:
+      fail-fast: false
+      matrix:
+        # windows-2022: see release-windows.yml
+        os: [macos-latest, windows-2022, ubuntu-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+        env:
+          # No certificate here: the app is only opened on this machine.
+          ITRACKSY_SKIP_SIGNING: "1"
+      - run: node scripts/smoke-test.mjs
+        if: runner.os != 'Linux'
+      - run: xvfb-run -a node scripts/smoke-test.mjs
+        if: runner.os == 'Linux'

@@ -25,7 +25,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v3
         with:
-          node-version: "20"
+          node-version: "22"
           cache: "npm"
 
       - name: Install dependencies
@@ -101,15 +101,13 @@ jobs:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           KEYCHAIN_PASSWORD: ${{ secrets.KEYCHAIN_PASSWORD }}
           NODE_ENV: production
+          GITHUB_RELEASE_DRAFT: "true"
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           ARCH: ${{ matrix.arch }}
           npm_config_arch: ${{ matrix.arch }}
           npm_config_target_arch: ${{ matrix.arch }}
           npm_config_target_platform: darwin
 
-          VITE_AXIOM_TOKEN: ${{ secrets.VITE_AXIOM_TOKEN }}
-          VITE_AXIOM_ORG_ID: ${{ secrets.VITE_AXIOM_ORG_ID }}
-          VITE_AXIOM_DATASET: ${{ secrets.VITE_AXIOM_DATASET }}
           VITE_PUBLIC_POSTHOG_KEY: ${{ secrets.VITE_PUBLIC_POSTHOG_KEY }}
           VITE_PUBLIC_POSTHOG_HOST: ${{ secrets.VITE_PUBLIC_POSTHOG_HOST }}
         run: |
@@ -130,6 +128,9 @@ jobs:
 
           # Build with the specific architecture
           npm run publish -- --platform=darwin --arch=$ARCH
+
+      - name: Check that the built app opens
+        run: node scripts/smoke-test.mjs
 
       - name: Upload Sentry source maps (skip if no token)
         env:

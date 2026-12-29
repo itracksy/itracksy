@@ -2,7 +2,7 @@ import { useToast } from "@/hooks/use-toast";
 import BaseLayout from "@/layouts/BaseLayout";
 import { Outlet, createRootRoute, useMatches, ErrorComponentProps } from "@tanstack/react-router";
 import { ConfirmationDialogProvider } from "@/components/providers/ConfirmationDialog";
-import { analytics } from "@/helpers/analytics";
+import { AnalyticsEvents, analytics, viewName } from "@/helpers/analytics";
 import { useEffect } from "react";
 
 function ErrorComponent({ error }: ErrorComponentProps) {
@@ -12,10 +12,9 @@ function ErrorComponent({ error }: ErrorComponentProps) {
   useEffect(() => {
     console.error("[ErrorComponent]", err);
 
-    // Track error events using the safer analytics helper
-    analytics.track("navigation_error", {
-      error_message: err.message,
-      path: window.location.pathname,
+    // The message can hold private text, so only the screen name is sent.
+    analytics.track(AnalyticsEvents.NAVIGATION_ERROR, {
+      view_name: viewName(window.location.pathname),
     });
 
     toast({
@@ -31,10 +30,7 @@ function ErrorComponent({ error }: ErrorComponentProps) {
 export const RootRoute = createRootRoute({
   component: Root,
   beforeLoad: ({ location }) => {
-    // Track page view using the safer analytics helper
-    analytics.pageView(location.pathname, {
-      params: location.search ? Object.fromEntries(new URLSearchParams(location.search)) : {},
-    });
+    analytics.pageView(location.pathname);
   },
   errorComponent: ErrorComponent,
 });
