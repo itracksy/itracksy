@@ -2,6 +2,8 @@
 
 The Only Time Tracker You Need — automatic desktop activity tracking, focus sessions, and time analytics.
 
+Free and open source, made by [Tin Drawer](https://tindrawer.com/), an independent studio in Hanoi making useful apps and playful games.
+
 ![iTracksy activity tracking](./screenshots/activity-tracking.png)
 
 ## Download
