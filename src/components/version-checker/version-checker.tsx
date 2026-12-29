@@ -22,6 +22,11 @@ interface VersionCheckerProps {
   cacheDuration?: number; // Duration in milliseconds to cache version info
 }
 
+// macOS and Windows also update by themselves; Linux has no automatic updater.
+const LINUX_NOTE = /Linux/i.test(navigator.platform)
+  ? " On Linux, iTracksy does not update itself: download the new package and install it."
+  : "";
+
 // Separate component for download buttons to manage download state independently
 interface DownloadButtonsProps {
   downloadUrl: string;
@@ -289,7 +294,7 @@ export function VersionChecker({
 
       toast({
         title: "Update Available",
-        description: `Version ${versionInfo.latestVersion} is available. You are currently using version ${versionInfo.currentVersion}.`,
+        description: `Version ${versionInfo.latestVersion} is available. You are currently using version ${versionInfo.currentVersion}.${LINUX_NOTE}`,
         variant: "default",
         duration: 2 * 60 * 1000, // 2 minutes
         action: (

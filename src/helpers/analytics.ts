@@ -118,8 +118,10 @@ export function startAnalytics({ userId, appVersion }: { userId: string; appVers
         disable_surveys: true,
         disable_external_dependency_loading: true,
         advanced_disable_flags: true,
+        // Must happen here: right after this hook posthog decides whether to start sending,
+        // and an earlier "off" stored on this computer would keep events waiting.
+        loaded: (client) => client.opt_in_capturing({ captureEventName: false }),
       });
-      posthog.opt_in_capturing({ captureEventName: false });
       started = true;
     }
     const os = osName();
