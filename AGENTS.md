@@ -1,6 +1,6 @@
 # AGENTS.md
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+This file guides every coding agent (Claude Code, Codex, Grok). `CLAUDE.md` only imports it, so add rules here. Follow it when working with code in this repository.
 
 ## Project Overview
 
@@ -37,6 +37,7 @@ npm run db:studio        # Open Drizzle Studio
 npm run make             # Build distributable
 npm run mac-build        # Build for macOS
 npm run win-build        # Build for Windows
+npm run make:msix        # Microsoft Store AppX/MSIX (Windows; see docs/STORE_PUBLISHING.md)
 
 # Release (requires commit and push first)
 npm run release:draft    # Create draft release via GitHub Actions
