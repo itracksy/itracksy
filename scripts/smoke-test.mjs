@@ -6,7 +6,8 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-const TIMEOUT_MS = 60_000;
+// The first start of the Intel app on an Apple silicon build machine is slow: Rosetta translates it first.
+const TIMEOUT_MS = 240_000;
 const { version } = JSON.parse(fs.readFileSync("package.json", "utf8"));
 
 function findExecutable() {
@@ -68,5 +69,8 @@ if (!text.includes("Start Focus")) {
   console.error(`iTracksy ${version} did not open within ${TIMEOUT_MS / 1000} seconds.\n${output}`);
   process.exit(1);
 }
-console.log(`iTracksy ${version} opened on ${process.platform} ${process.arch}.`);
+const seconds = Math.round((TIMEOUT_MS - (end - Date.now())) / 1000);
+console.log(
+  `iTracksy ${version} opened on ${process.platform} ${process.arch} after ${seconds} seconds.`
+);
 process.exit(0);
